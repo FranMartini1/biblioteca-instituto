@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Estadísticas | Biblioteca</title>
+
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+
+<body class="pagina-sistema">
+  <header class="barra-superior">
+    <div>
+      <h1>Estadísticas</h1>
+      <p>Utilización de la Biblioteca del Instituto</p>
+    </div>
+
+    <nav class="acciones-superiores">
+      <a href="/inicio" class="boton-secundario">
+        Volver al inicio
+      </a>
+
+      <a href="/auth/logout" class="boton-salir">
+        Cerrar sesión
+      </a>
+    </nav>
+  </header>
+
+  <main class="contenido-principal">
+    <div
+      id="mensaje"
+      class="mensaje-sistema oculto"
+    ></div>
+
+    <section class="encabezado-estadisticas">
+      <div>
+        <h2>Resumen general</h2>
+
+        <p>
+          Última actualización:
+          <span id="fecha-actualizacion">
+            Cargando...
+          </span>
+        </p>
+      </div>
+
+      <button
+        type="button"
+        id="actualizar-estadisticas"
+        class="boton-principal boton-ajustado"
+      >
+        Actualizar
+      </button>
+    </section>
+
+    <!-- INDICADORES GENERALES -->
+
+    <section class="tarjetas-estadisticas">
+      <article class="tarjeta-estadistica">
+        <span class="icono-estadistica">📚</span>
+
+        <div>
+          <p>Libros activos</p>
+          <strong id="libros-activos">0</strong>
+        </div>
+      </article>
+
+      <article class="tarjeta-estadistica">
+        <span class="icono-estadistica">📗</span>
+
+        <div>
+          <p>Ejemplares disponibles</p>
+          <strong id="ejemplares-disponibles">0</strong>
+        </div>
+      </article>
+
+      <article class="tarjeta-estadistica">
+        <span class="icono-estadistica">👥</span>
+
+        <div>
+          <p>Usuarios activos</p>
+          <strong id="usuarios-activos">0</strong>
+        </div>
+      </article>
+
+      <article class="tarjeta-estadistica">
+        <span class="icono-estadistica">📤</span>
+
+        <div>
+          <p>Préstamos totales</p>
+          <strong id="prestamos-totales">0</strong>
+        </div>
+      </article>
+
+      <article class="tarjeta-estadistica">
+        <span class="icono-estadistica">🕒</span>
+
+        <div>
+          <p>Préstamos activos</p>
+          <strong id="prestamos-activos">0</strong>
+        </div>
+      </article>
+
+      <article class="tarjeta-estadistica">
+        <span class="icono-estadistica">⚠️</span>
+
+        <div>
+          <p>Préstamos vencidos</p>
+          <strong id="prestamos-vencidos">0</strong>
+        </div>
+      </article>
+
+      <article class="tarjeta-estadistica">
+        <span class="icono-estadistica">✅</span>
+
+        <div>
+          <p>Préstamos devueltos</p>
+          <strong id="prestamos-devueltos">0</strong>
+        </div>
+      </article>
+
+      <article class="tarjeta-estadistica">
+        <span class="icono-estadistica">📩</span>
+
+        <div>
+          <p>Solicitudes pendientes</p>
+          <strong id="solicitudes-pendientes">0</strong>
+        </div>
+      </article>
+    </section>
+
+    <!-- PRÉSTAMOS POR MES -->
+
+    <section class="panel-listado">
+      <div class="encabezado-seccion">
+        <div>
+          <h2>Préstamos de los últimos 12 meses</h2>
+
+          <p>
+            Cantidad de préstamos registrados durante cada mes.
+          </p>
+        </div>
+      </div>
+
+      <div
+        id="grafico-mensual"
+        class="grafico-mensual"
+      >
+        <p>Cargando datos...</p>
+      </div>
+    </section>
+
+    <!-- RANKINGS -->
+
+    <section class="rankings-estadisticas">
+      <article class="panel-listado">
+        <div class="encabezado-seccion">
+          <div>
+            <h2>Libros más prestados</h2>
+
+            <p>
+              Ranking según la cantidad total de préstamos.
+            </p>
+          </div>
+        </div>
+
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>Puesto</th>
+                <th>Libro</th>
+                <th>Total</th>
+                <th>Activos</th>
+                <th>Vencidos</th>
+                <th>Devueltos</th>
+              </tr>
+            </thead>
+
+            <tbody id="tabla-mas-prestados">
+              <tr>
+                <td colspan="6">
+                  Cargando ranking...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel-listado">
+        <div class="encabezado-seccion">
+          <div>
+            <h2>Libros más solicitados</h2>
+
+            <p>
+              Ranking según las solicitudes enviadas por los
+              usuarios.
+            </p>
+          </div>
+        </div>
+
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>Puesto</th>
+                <th>Libro</th>
+                <th>Total</th>
+                <th>Pendientes</th>
+                <th>Aprobadas</th>
+                <th>Otras</th>
+              </tr>
+            </thead>
+
+            <tbody id="tabla-mas-solicitados">
+              <tr>
+                <td colspan="6">
+                  Cargando ranking...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const mensaje =
+      document.getElementById("mensaje");
+
+    const graficoMensual =
+      document.getElementById("grafico-mensual");
+
+    const tablaMasPrestados =
+      document.getElementById("tabla-mas-prestados");
+
+    const tablaMasSolicitados =
+      document.getElementById(
+        "tabla-mas-solicitados"
+      );
+
+    function escaparHtml(texto) {
+      const caracteres = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;",
+      };
+
+      return String(texto ?? "").replace(
+        /[&<>"']/g,
+        caracter => caracteres[caracter]
+      );
+    }
+
+    function mostrarMensaje(texto, tipo = "exito") {
+      mensaje.textContent = texto;
+      mensaje.className = `mensaje-sistema ${tipo}`;
+
+      setTimeout(() => {
+        mensaje.classList.add("oculto");
+      }, 4500);
+    }
+
+    async function solicitar(url, opciones = {}) {
+      const respuesta = await fetch(url, opciones);
+
+      if (respuesta.status === 401) {
+        window.location.href = "/";
+        return null;
+      }
+
+      if (respuesta.status === 403) {
+        window.location.href = "/";
+        return null;
+      }
+
+      const resultado = await respuesta.json();
+
+      if (!respuesta.ok) {
+        throw new Error(
+          resultado.mensaje ||
+          "Ocurrió un error inesperado."
+        );
+      }
+
+      return resultado;
+    }
+
+    function numero(valor) {
+      return Number(valor) || 0;
+    }
+
+    function mostrarResumen(resumen) {
+      document.getElementById(
+        "libros-activos"
+      ).textContent = numero(resumen.libros_activos);
+
+      document.getElementById(
+        "ejemplares-disponibles"
+      ).textContent = numero(
+        resumen.ejemplares_disponibles
+      );
+
+      document.getElementById(
+        "usuarios-activos"
+      ).textContent = numero(resumen.usuarios_activos);
+
+      document.getElementById(
+        "prestamos-totales"
+      ).textContent = numero(
+        resumen.prestamos_totales
+      );
+
+      document.getElementById(
+        "prestamos-activos"
+      ).textContent = numero(
+        resumen.prestamos_activos
+      );
+
+      document.getElementById(
+        "prestamos-vencidos"
+      ).textContent = numero(
+        resumen.prestamos_vencidos
+      );
+
+      document.getElementById(
+        "prestamos-devueltos"
+      ).textContent = numero(
+        resumen.prestamos_devueltos
+      );
+
+      document.getElementById(
+        "solicitudes-pendientes"
+      ).textContent = numero(
+        resumen.solicitudes_pendientes
+      );
+    }
+
+    function obtenerUltimosDoceMeses() {
+      const meses = [];
+      const fechaActual = new Date();
+
+      for (let diferencia = 11; diferencia >= 0; diferencia--) {
+        const fecha = new Date(
+          fechaActual.getFullYear(),
+          fechaActual.getMonth() - diferencia,
+          1
+        );
+
+        const anio = fecha.getFullYear();
+
+        const mes = String(
+          fecha.getMonth() + 1
+        ).padStart(2, "0");
+
+        const etiqueta = new Intl.DateTimeFormat(
+          "es-AR",
+          {
+            month: "short",
+            year: "2-digit",
+          }
+        ).format(fecha);
+
+        meses.push({
+          periodo: `${anio}-${mes}`,
+          etiqueta,
+          cantidad: 0,
+        });
+      }
+
+      return meses;
+    }
+
+    function mostrarGraficoMensual(datos) {
+      const meses = obtenerUltimosDoceMeses();
+
+      const cantidadesPorPeriodo = new Map(
+        datos.map(item => [
+          item.periodo,
+          numero(item.cantidad),
+        ])
+      );
+
+      meses.forEach(mes => {
+        mes.cantidad =
+          cantidadesPorPeriodo.get(mes.periodo) || 0;
+      });
+
+      const valorMaximo = Math.max(
+        ...meses.map(mes => mes.cantidad),
+        1
+      );
+
+      graficoMensual.innerHTML = meses
+        .map(mes => {
+          const porcentaje =
+            mes.cantidad === 0
+              ? 3
+              : Math.max(
+                  8,
+                  Math.round(
+                    (mes.cantidad / valorMaximo) * 100
+                  )
+                );
+
+          return `
+            <div class="columna-grafico">
+              <span class="valor-grafico">
+                ${mes.cantidad}
+              </span>
+
+              <div class="contenedor-barra">
+                <div
+                  class="barra-grafico"
+                  style="height: ${porcentaje}%"
+                  title="${mes.cantidad} préstamo(s)"
+                ></div>
+              </div>
+
+              <span class="etiqueta-grafico">
+                ${escaparHtml(mes.etiqueta)}
+              </span>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function mostrarLibrosMasPrestados(libros) {
+      if (!libros || libros.length === 0) {
+        tablaMasPrestados.innerHTML = `
+          <tr>
+            <td colspan="6">
+              Todavía no hay préstamos registrados.
+            </td>
+          </tr>
+        `;
+
+        return;
+      }
+
+      tablaMasPrestados.innerHTML = libros
+        .map((libro, indice) => {
+          return `
+            <tr>
+              <td>
+                <span class="puesto-ranking">
+                  ${indice + 1}
+                </span>
+              </td>
+
+              <td>
+                <strong>
+                  ${escaparHtml(libro.titulo)}
+                </strong>
+
+                <small class="detalle-tabla">
+                  ${
+                    escaparHtml(libro.autores) ||
+                    "Autor no informado"
+                  }
+
+                  ${
+                    libro.isbn
+                      ? ` · ISBN: ${escaparHtml(
+                          libro.isbn
+                        )}`
+                      : ""
+                  }
+                </small>
+              </td>
+
+              <td>
+                <strong>
+                  ${numero(libro.total_prestamos)}
+                </strong>
+              </td>
+
+              <td>
+                ${numero(libro.prestamos_activos)}
+              </td>
+
+              <td>
+                ${numero(libro.prestamos_vencidos)}
+              </td>
+
+              <td>
+                ${numero(libro.prestamos_devueltos)}
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function mostrarLibrosMasSolicitados(libros) {
+      if (!libros || libros.length === 0) {
+        tablaMasSolicitados.innerHTML = `
+          <tr>
+            <td colspan="6">
+              Todavía no hay solicitudes registradas.
+            </td>
+          </tr>
+        `;
+
+        return;
+      }
+
+      tablaMasSolicitados.innerHTML = libros
+        .map((libro, indice) => {
+          const otras =
+            numero(libro.solicitudes_rechazadas) +
+            numero(libro.solicitudes_canceladas);
+
+          return `
+            <tr>
+              <td>
+                <span class="puesto-ranking">
+                  ${indice + 1}
+                </span>
+              </td>
+
+              <td>
+                <strong>
+                  ${escaparHtml(libro.titulo)}
+                </strong>
+
+                <small class="detalle-tabla">
+                  ${
+                    escaparHtml(libro.autores) ||
+                    "Autor no informado"
+                  }
+
+                  ${
+                    libro.isbn
+                      ? ` · ISBN: ${escaparHtml(
+                          libro.isbn
+                        )}`
+                      : ""
+                  }
+                </small>
+              </td>
+
+              <td>
+                <strong>
+                  ${numero(libro.total_solicitudes)}
+                </strong>
+              </td>
+
+              <td>
+                ${numero(libro.solicitudes_pendientes)}
+              </td>
+
+              <td>
+                ${numero(libro.solicitudes_aprobadas)}
+              </td>
+
+              <td>${otras}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function actualizarFecha() {
+      const fecha = new Intl.DateTimeFormat(
+        "es-AR",
+        {
+          dateStyle: "short",
+          timeStyle: "short",
+        }
+      ).format(new Date());
+
+      document.getElementById(
+        "fecha-actualizacion"
+      ).textContent = fecha;
+    }
+
+    async function cargarEstadisticas() {
+      const boton = document.getElementById(
+        "actualizar-estadisticas"
+      );
+
+      boton.disabled = true;
+      boton.textContent = "Actualizando...";
+
+      try {
+        const datos = await solicitar(
+          "/api/estadisticas"
+        );
+
+        if (!datos) {
+          return;
+        }
+
+        mostrarResumen(datos.resumen || {});
+
+        mostrarGraficoMensual(
+          datos.prestamos_por_mes || []
+        );
+
+        mostrarLibrosMasPrestados(
+          datos.libros_mas_prestados || []
+        );
+
+        mostrarLibrosMasSolicitados(
+          datos.libros_mas_solicitados || []
+        );
+
+        actualizarFecha();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+
+        graficoMensual.innerHTML = `
+          <p class="mensaje-vacio">
+            No se pudieron cargar las estadísticas.
+          </p>
+        `;
+
+        tablaMasPrestados.innerHTML = `
+          <tr>
+            <td colspan="6">
+              No se pudieron cargar los datos.
+            </td>
+          </tr>
+        `;
+
+        tablaMasSolicitados.innerHTML = `
+          <tr>
+            <td colspan="6">
+              No se pudieron cargar los datos.
+            </td>
+          </tr>
+        `;
+      } finally {
+        boton.disabled = false;
+        boton.textContent = "Actualizar";
+      }
+    }
+
+    document
+      .getElementById("actualizar-estadisticas")
+      .addEventListener(
+        "click",
+        cargarEstadisticas
+      );
+
+    cargarEstadisticas();
+  </script>
+</body>
+</html>

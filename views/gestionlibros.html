@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Libros | Biblioteca</title>
+
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+
+<body class="pagina-sistema">
+  <header class="barra-superior">
+    <div>
+      <h1>Gestión de libros</h1>
+      <p>Catálogo y disponibilidad de ejemplares</p>
+    </div>
+
+    <nav class="acciones-superiores">
+      <a href="/libros" class="boton-secundario">
+        Autores y editoriales
+      </a>
+
+      <a href="/inicio" class="boton-secundario">
+        Volver al inicio
+      </a>
+
+      <a href="/auth/logout" class="boton-salir">
+        Cerrar sesión
+      </a>
+    </nav>
+  </header>
+
+  <main class="contenido-principal">
+    <div
+      id="mensaje"
+      class="mensaje-sistema oculto"
+    ></div>
+
+    <!-- FORMULARIO -->
+
+    <section class="panel-formulario">
+      <h2 id="titulo-formulario">
+        Registrar libro
+      </h2>
+
+      <form id="formulario-libro">
+        <input type="hidden" id="libro-id">
+
+        <div class="rejilla-formulario">
+          <div class="grupo-formulario">
+            <label for="titulo">
+              Título *
+            </label>
+
+            <input
+              type="text"
+              id="titulo"
+              maxlength="200"
+              required
+            >
+          </div>
+
+          <div class="grupo-formulario">
+            <label for="isbn">
+              ISBN
+            </label>
+
+            <input
+              type="text"
+              id="isbn"
+              maxlength="30"
+              placeholder="Ejemplo: 978-950-..."
+            >
+          </div>
+
+          <div class="grupo-formulario">
+            <label for="editorial">
+              Editorial *
+            </label>
+
+            <select id="editorial" required>
+              <option value="">
+                Seleccionar editorial
+              </option>
+            </select>
+          </div>
+
+          <div class="grupo-formulario">
+            <label for="anio-publicacion">
+              Año de publicación
+            </label>
+
+            <input
+              type="number"
+              id="anio-publicacion"
+              min="1000"
+              placeholder="Ejemplo: 2020"
+            >
+          </div>
+
+          <div class="grupo-formulario">
+            <label for="categoria">
+              Categoría
+            </label>
+
+            <input
+              type="text"
+              id="categoria"
+              maxlength="100"
+              placeholder="Novela, historia, informática..."
+            >
+          </div>
+
+          <div
+            class="grupo-formulario"
+            id="contenedor-cantidad"
+          >
+            <label for="cantidad-ejemplares">
+              Cantidad de ejemplares *
+            </label>
+
+            <input
+              type="number"
+              id="cantidad-ejemplares"
+              min="1"
+              max="50"
+              value="1"
+              required
+            >
+
+            <small>
+              Se crearán con códigos automáticos.
+            </small>
+          </div>
+
+          <div class="grupo-formulario campo-completo">
+            <label for="autores">
+              Autor o autores *
+            </label>
+
+            <select
+              id="autores"
+              class="select-multiple"
+              multiple
+              required
+            ></select>
+
+            <small>
+              Mantené presionada la tecla Ctrl para seleccionar
+              varios autores.
+            </small>
+          </div>
+
+          <div class="grupo-formulario campo-completo">
+            <label for="descripcion">
+              Descripción
+            </label>
+
+            <textarea
+              id="descripcion"
+              rows="4"
+              maxlength="1000"
+              placeholder="Descripción breve del libro..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="acciones-formulario">
+          <button
+            type="submit"
+            class="boton-principal boton-ajustado"
+          >
+            Guardar libro
+          </button>
+
+          <button
+            type="button"
+            id="cancelar-edicion"
+            class="boton-gris oculto"
+          >
+            Cancelar edición
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- FILTROS Y LISTADO -->
+
+    <section class="panel-listado">
+      <div class="encabezado-seccion">
+        <div>
+          <h2>Listado de libros</h2>
+
+          <p>
+            Consultá libros, autores y disponibilidad.
+          </p>
+        </div>
+      </div>
+
+      <form id="formulario-filtros" class="filtros-libros">
+        <div class="grupo-formulario">
+          <label for="buscar">
+            Título, autor, ISBN o categoría
+          </label>
+
+          <input
+            type="search"
+            id="buscar"
+            placeholder="Buscar libro..."
+          >
+        </div>
+
+        <div class="grupo-formulario">
+          <label for="estado">
+            Estado
+          </label>
+
+          <select id="estado">
+            <option value="todos">
+              Todos
+            </option>
+
+            <option value="activos">
+              Activos
+            </option>
+
+            <option value="inactivos">
+              Inactivos
+            </option>
+          </select>
+        </div>
+
+        <div class="grupo-formulario">
+          <label for="disponibilidad">
+            Disponibilidad
+          </label>
+
+          <select id="disponibilidad">
+            <option value="todos">
+              Todos
+            </option>
+
+            <option value="disponibles">
+              Con ejemplares disponibles
+            </option>
+
+            <option value="no_disponibles">
+              Sin ejemplares disponibles
+            </option>
+          </select>
+        </div>
+
+        <div class="acciones-filtros">
+          <button
+            type="submit"
+            class="boton-principal boton-ajustado"
+          >
+            Filtrar
+          </button>
+
+          <button
+            type="button"
+            id="limpiar-filtros"
+            class="boton-gris"
+          >
+            Limpiar
+          </button>
+        </div>
+      </form>
+
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>Libro</th>
+              <th>Autores</th>
+              <th>Editorial</th>
+              <th>Disponibilidad</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody id="tabla-libros">
+            <tr>
+              <td colspan="6">
+                Cargando libros...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const formularioLibro =
+      document.getElementById("formulario-libro");
+
+    const formularioFiltros =
+      document.getElementById("formulario-filtros");
+
+    const tablaLibros =
+      document.getElementById("tabla-libros");
+
+    const mensaje =
+      document.getElementById("mensaje");
+
+    const tituloFormulario =
+      document.getElementById("titulo-formulario");
+
+    const botonCancelar =
+      document.getElementById("cancelar-edicion");
+
+    const contenedorCantidad =
+      document.getElementById("contenedor-cantidad");
+
+    const selectAutores =
+      document.getElementById("autores");
+
+    const selectEditorial =
+      document.getElementById("editorial");
+
+    let libros = [];
+    let autores = [];
+    let editoriales = [];
+
+    const anioActual = new Date().getFullYear();
+
+    document.getElementById(
+      "anio-publicacion"
+    ).max = anioActual + 1;
+
+    function escaparHtml(texto) {
+      const caracteres = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;",
+      };
+
+      return String(texto ?? "").replace(
+        /[&<>"']/g,
+        caracter => caracteres[caracter]
+      );
+    }
+
+    function mostrarMensaje(texto, tipo = "exito") {
+      mensaje.textContent = texto;
+      mensaje.className = `mensaje-sistema ${tipo}`;
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+
+      setTimeout(() => {
+        mensaje.classList.add("oculto");
+      }, 4500);
+    }
+
+    async function solicitar(url, opciones = {}) {
+      const respuesta = await fetch(url, opciones);
+
+      if (respuesta.status === 401) {
+        window.location.href = "/";
+        return null;
+      }
+
+      const resultado = await respuesta.json();
+
+      if (!respuesta.ok) {
+        throw new Error(
+          resultado.mensaje ||
+          "Ocurrió un error inesperado."
+        );
+      }
+
+      return resultado;
+    }
+
+    async function cargarDatosCatalogo() {
+      try {
+        const [respuestaAutores, respuestaEditoriales] =
+          await Promise.all([
+            solicitar("/api/catalogo/autores"),
+            solicitar("/api/catalogo/editoriales"),
+          ]);
+
+        if (!respuestaAutores || !respuestaEditoriales) {
+          return;
+        }
+
+        autores = respuestaAutores;
+        editoriales = respuestaEditoriales;
+
+        completarAutores();
+        completarEditoriales();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    function completarAutores() {
+      selectAutores.innerHTML = autores
+        .map(autor => {
+          const nombreCompleto =
+            `${autor.apellido}, ${autor.nombre}`;
+
+          const inactivo = autor.activo !== 1;
+
+          return `
+            <option
+              value="${autor.id}"
+              ${inactivo ? "disabled" : ""}
+            >
+              ${escaparHtml(nombreCompleto)}
+              ${inactivo ? " (inactivo)" : ""}
+            </option>
+          `;
+        })
+        .join("");
+    }
+
+    function completarEditoriales() {
+      selectEditorial.innerHTML = `
+        <option value="">
+          Seleccionar editorial
+        </option>
+      `;
+
+      selectEditorial.innerHTML += editoriales
+        .map(editorial => {
+          const inactiva = editorial.activo !== 1;
+
+          return `
+            <option
+              value="${editorial.id}"
+              ${inactiva ? "disabled" : ""}
+            >
+              ${escaparHtml(editorial.nombre)}
+              ${inactiva ? " (inactiva)" : ""}
+            </option>
+          `;
+        })
+        .join("");
+    }
+
+    async function cargarLibros() {
+      const parametros = new URLSearchParams({
+        buscar:
+          document.getElementById("buscar").value.trim(),
+
+        estado:
+          document.getElementById("estado").value,
+
+        disponibilidad:
+          document.getElementById("disponibilidad").value,
+      });
+
+      try {
+        const resultado = await solicitar(
+          `/api/catalogo/libros?${parametros}`
+        );
+
+        if (!resultado) {
+          return;
+        }
+
+        libros = resultado;
+        mostrarLibros();
+      } catch (error) {
+        tablaLibros.innerHTML = `
+          <tr>
+            <td colspan="6">
+              ${escaparHtml(error.message)}
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function mostrarLibros() {
+      if (libros.length === 0) {
+        tablaLibros.innerHTML = `
+          <tr>
+            <td colspan="6">
+              No se encontraron libros.
+            </td>
+          </tr>
+        `;
+
+        return;
+      }
+
+      tablaLibros.innerHTML = libros
+        .map(libro => {
+          const activo = libro.activo === 1;
+
+          const disponibles = Number(
+            libro.ejemplares_disponibles
+          );
+
+          const total = Number(
+            libro.ejemplares_total
+          );
+
+          const prestados = Number(
+            libro.ejemplares_prestados
+          );
+
+          const tieneDisponibles = disponibles > 0;
+
+          const detalles = [
+            libro.isbn
+              ? `ISBN: ${escaparHtml(libro.isbn)}`
+              : null,
+
+            libro.anio_publicacion
+              ? `Año: ${libro.anio_publicacion}`
+              : null,
+
+            libro.categoria
+              ? `Categoría: ${escaparHtml(libro.categoria)}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+
+          return `
+            <tr>
+              <td>
+                <strong>
+                  ${escaparHtml(libro.titulo)}
+                </strong>
+
+                ${
+                  detalles
+                    ? `
+                      <small class="detalle-tabla">
+                        ${detalles}
+                      </small>
+                    `
+                    : ""
+                }
+              </td>
+
+              <td>
+                ${escaparHtml(
+                  libro.autores || "Sin autor"
+                )}
+              </td>
+
+              <td>
+                ${escaparHtml(
+                  libro.editorial || "Sin editorial"
+                )}
+              </td>
+
+              <td>
+                <span class="${
+                  tieneDisponibles
+                    ? "estado-disponible"
+                    : "estado-no-disponible"
+                }">
+                  ${
+                    tieneDisponibles
+                      ? `${disponibles} disponible(s)`
+                      : "No disponible"
+                  }
+                </span>
+
+                <small class="detalle-tabla">
+                  Total: ${total} · Prestados: ${prestados}
+                </small>
+              </td>
+
+              <td>
+                <span class="${
+                  activo
+                    ? "estado-activo"
+                    : "estado-inactivo"
+                }">
+                  ${activo ? "Activo" : "Inactivo"}
+                </span>
+              </td>
+
+              <td>
+                <div class="acciones-tabla acciones-libro">
+                  <button
+                    type="button"
+                    class="boton-editar"
+                    data-accion="editar"
+                    data-id="${libro.id}"
+                  >
+                    Editar
+                  </button>
+
+                  ${
+                    activo
+                      ? `
+                        <button
+                          type="button"
+                          class="boton-exito"
+                          data-accion="ejemplares"
+                          data-id="${libro.id}"
+                        >
+                          Agregar ejemplares
+                        </button>
+
+                        <button
+                          type="button"
+                          class="boton-peligro"
+                          data-accion="estado"
+                          data-id="${libro.id}"
+                          data-activo="0"
+                        >
+                          Dar de baja
+                        </button>
+                      `
+                      : `
+                        <button
+                          type="button"
+                          class="boton-exito"
+                          data-accion="estado"
+                          data-id="${libro.id}"
+                          data-activo="1"
+                        >
+                          Reactivar
+                        </button>
+                      `
+                  }
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function obtenerAutoresSeleccionados() {
+      return Array.from(
+        selectAutores.selectedOptions
+      ).map(opcion => Number(opcion.value));
+    }
+
+    async function guardarLibro(evento) {
+      evento.preventDefault();
+
+      const id =
+        document.getElementById("libro-id").value;
+
+      const autoresSeleccionados =
+        obtenerAutoresSeleccionados();
+
+      if (autoresSeleccionados.length === 0) {
+        mostrarMensaje(
+          "Seleccioná al menos un autor.",
+          "error"
+        );
+
+        return;
+      }
+
+      const datos = {
+        titulo:
+          document.getElementById("titulo").value,
+
+        isbn:
+          document.getElementById("isbn").value,
+
+        editorial_id:
+          document.getElementById("editorial").value,
+
+        anio_publicacion:
+          document.getElementById(
+            "anio-publicacion"
+          ).value,
+
+        categoria:
+          document.getElementById("categoria").value,
+
+        descripcion:
+          document.getElementById("descripcion").value,
+
+        autores: autoresSeleccionados,
+
+        cantidad_ejemplares:
+          document.getElementById(
+            "cantidad-ejemplares"
+          ).value,
+      };
+
+      try {
+        const resultado = await solicitar(
+          id
+            ? `/api/catalogo/libros/${id}`
+            : "/api/catalogo/libros",
+          {
+            method: id ? "PUT" : "POST",
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+
+            body: JSON.stringify(datos),
+          }
+        );
+
+        mostrarMensaje(resultado.mensaje);
+        limpiarFormulario();
+        await cargarLibros();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    function comenzarEdicion(id) {
+      const libro = libros.find(
+        elemento => elemento.id === id
+      );
+
+      if (!libro) {
+        return;
+      }
+
+      document.getElementById("libro-id").value =
+        libro.id;
+
+      document.getElementById("titulo").value =
+        libro.titulo || "";
+
+      document.getElementById("isbn").value =
+        libro.isbn || "";
+
+      document.getElementById("editorial").value =
+        libro.editorial_id || "";
+
+      document.getElementById(
+        "anio-publicacion"
+      ).value = libro.anio_publicacion || "";
+
+      document.getElementById("categoria").value =
+        libro.categoria || "";
+
+      document.getElementById("descripcion").value =
+        libro.descripcion || "";
+
+      const autorIds = String(
+        libro.autor_ids || ""
+      )
+        .split(",")
+        .filter(Boolean)
+        .map(Number);
+
+      Array.from(selectAutores.options).forEach(
+        opcion => {
+          opcion.selected = autorIds.includes(
+            Number(opcion.value)
+          );
+        }
+      );
+
+      tituloFormulario.textContent =
+        "Modificar libro";
+
+      contenedorCantidad.classList.add("oculto");
+      botonCancelar.classList.remove("oculto");
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    }
+
+    function limpiarFormulario() {
+      formularioLibro.reset();
+
+      document.getElementById("libro-id").value = "";
+
+      document.getElementById(
+        "cantidad-ejemplares"
+      ).value = 1;
+
+      Array.from(selectAutores.options).forEach(
+        opcion => {
+          opcion.selected = false;
+        }
+      );
+
+      tituloFormulario.textContent =
+        "Registrar libro";
+
+      contenedorCantidad.classList.remove("oculto");
+      botonCancelar.classList.add("oculto");
+    }
+
+    async function cambiarEstado(id, activo) {
+      const accion =
+        activo === 1
+          ? "reactivar"
+          : "dar de baja";
+
+      const confirmado = window.confirm(
+        `¿Seguro que querés ${accion} este libro?`
+      );
+
+      if (!confirmado) {
+        return;
+      }
+
+      try {
+        const resultado = await solicitar(
+          `/api/catalogo/libros/${id}/estado`,
+          {
+            method: "PATCH",
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+
+            body: JSON.stringify({ activo }),
+          }
+        );
+
+        mostrarMensaje(resultado.mensaje);
+        await cargarLibros();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    async function agregarEjemplares(id) {
+      const cantidadIngresada = window.prompt(
+        "¿Cuántos ejemplares querés agregar? Ingresá un número entre 1 y 20:"
+      );
+
+      if (cantidadIngresada === null) {
+        return;
+      }
+
+      const cantidad = Number(cantidadIngresada);
+
+      if (
+        !Number.isInteger(cantidad) ||
+        cantidad < 1 ||
+        cantidad > 20
+      ) {
+        mostrarMensaje(
+          "Ingresá una cantidad válida entre 1 y 20.",
+          "error"
+        );
+
+        return;
+      }
+
+      try {
+        const resultado = await solicitar(
+          `/api/catalogo/libros/${id}/ejemplares`,
+          {
+            method: "POST",
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+
+            body: JSON.stringify({ cantidad }),
+          }
+        );
+
+        mostrarMensaje(resultado.mensaje);
+        await cargarLibros();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    formularioLibro.addEventListener(
+      "submit",
+      guardarLibro
+    );
+
+    botonCancelar.addEventListener(
+      "click",
+      limpiarFormulario
+    );
+
+    formularioFiltros.addEventListener(
+      "submit",
+      evento => {
+        evento.preventDefault();
+        cargarLibros();
+      }
+    );
+
+    document
+      .getElementById("limpiar-filtros")
+      .addEventListener("click", () => {
+        document.getElementById("buscar").value = "";
+
+        document.getElementById("estado").value =
+          "todos";
+
+        document.getElementById(
+          "disponibilidad"
+        ).value = "todos";
+
+        cargarLibros();
+      });
+
+    tablaLibros.addEventListener(
+      "click",
+      evento => {
+        const boton = evento.target.closest(
+          "button[data-accion]"
+        );
+
+        if (!boton) {
+          return;
+        }
+
+        const id = Number(boton.dataset.id);
+        const accion = boton.dataset.accion;
+
+        if (accion === "editar") {
+          comenzarEdicion(id);
+        }
+
+        if (accion === "estado") {
+          cambiarEstado(
+            id,
+            Number(boton.dataset.activo)
+          );
+        }
+
+        if (accion === "ejemplares") {
+          agregarEjemplares(id);
+        }
+      }
+    );
+
+    async function iniciarPagina() {
+      await cargarDatosCatalogo();
+      await cargarLibros();
+    }
+
+    iniciarPagina();
+  </script>
+</body>
+</html>

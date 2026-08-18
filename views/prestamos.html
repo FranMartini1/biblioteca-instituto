@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Préstamos | Biblioteca</title>
+
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+
+<body class="pagina-sistema">
+  <header class="barra-superior">
+    <div>
+      <h1>Préstamos y devoluciones</h1>
+      <p>Biblioteca del Instituto</p>
+    </div>
+
+    <nav class="acciones-superiores">
+        <a
+  href="/solicitudes"
+  class="boton-secundario"
+>
+  Solicitudes
+</a>
+      <a href="/inicio" class="boton-secundario">
+        Volver al inicio
+      </a>
+
+      <a href="/auth/logout" class="boton-salir">
+        Cerrar sesión
+      </a>
+    </nav>
+  </header>
+
+  <main class="contenido-principal">
+    <div
+      id="mensaje"
+      class="mensaje-sistema oculto"
+    ></div>
+
+    <!-- REGISTRO DE PRÉSTAMO -->
+
+    <section class="panel-formulario">
+      <h2>Registrar préstamo</h2>
+
+      <form id="formulario-prestamo">
+        <div class="rejilla-formulario">
+          <div class="grupo-formulario">
+            <label for="usuario">
+              Usuario *
+            </label>
+
+            <select id="usuario" required>
+              <option value="">
+                Seleccionar usuario
+              </option>
+            </select>
+          </div>
+
+          <div class="grupo-formulario">
+            <label for="ejemplar">
+              Libro y ejemplar *
+            </label>
+
+            <select id="ejemplar" required>
+              <option value="">
+                Seleccionar ejemplar
+              </option>
+            </select>
+          </div>
+
+          <div class="grupo-formulario">
+            <label for="fecha-vencimiento">
+              Fecha de vencimiento *
+            </label>
+
+            <input
+              type="date"
+              id="fecha-vencimiento"
+              required
+            >
+
+            <small>
+              Por defecto se asignan 14 días.
+            </small>
+          </div>
+        </div>
+
+        <div class="acciones-formulario">
+          <button
+            type="submit"
+            class="boton-principal boton-ajustado"
+          >
+            Registrar préstamo
+          </button>
+        </div>
+      </form>
+
+      <div
+        id="aviso-sin-datos"
+        class="aviso-informativo oculto"
+      ></div>
+    </section>
+
+    <!-- FILTROS Y LISTADO -->
+
+    <section class="panel-listado">
+      <div class="encabezado-seccion">
+        <div>
+          <h2>Listado de préstamos</h2>
+
+          <p>
+            Consultá préstamos activos, vencidos y devueltos.
+          </p>
+        </div>
+      </div>
+
+      <form
+        id="formulario-filtros"
+        class="filtros-prestamos"
+      >
+        <div class="grupo-formulario">
+          <label for="buscar">
+            Usuario, libro, ISBN o ejemplar
+          </label>
+
+          <input
+            type="search"
+            id="buscar"
+            placeholder="Buscar préstamo..."
+          >
+        </div>
+
+        <div class="grupo-formulario">
+          <label for="estado">Estado</label>
+
+          <select id="estado">
+            <option value="todos">
+              Todos
+            </option>
+
+            <option value="activos">
+              Activos
+            </option>
+
+            <option value="vencidos">
+              Vencidos
+            </option>
+
+            <option value="devueltos">
+              Devueltos
+            </option>
+          </select>
+        </div>
+
+        <div class="acciones-filtros">
+          <button
+            type="submit"
+            class="boton-principal boton-ajustado"
+          >
+            Filtrar
+          </button>
+
+          <button
+            type="button"
+            id="limpiar-filtros"
+            class="boton-gris"
+          >
+            Limpiar
+          </button>
+        </div>
+      </form>
+
+      <div class="resumen-prestamos">
+        <article>
+          <span>Activos</span>
+          <strong id="cantidad-activos">0</strong>
+        </article>
+
+        <article>
+          <span>Vencidos</span>
+          <strong id="cantidad-vencidos">0</strong>
+        </article>
+
+        <article>
+          <span>Devueltos</span>
+          <strong id="cantidad-devueltos">0</strong>
+        </article>
+      </div>
+
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Libro y ejemplar</th>
+              <th>Préstamo</th>
+              <th>Vencimiento</th>
+              <th>Devolución</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+
+          <tbody id="tabla-prestamos">
+            <tr>
+              <td colspan="7">
+                Cargando préstamos...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const formularioPrestamo =
+      document.getElementById("formulario-prestamo");
+
+    const formularioFiltros =
+      document.getElementById("formulario-filtros");
+
+    const selectUsuario =
+      document.getElementById("usuario");
+
+    const selectEjemplar =
+      document.getElementById("ejemplar");
+
+    const fechaVencimiento =
+      document.getElementById("fecha-vencimiento");
+
+    const tablaPrestamos =
+      document.getElementById("tabla-prestamos");
+
+    const mensaje =
+      document.getElementById("mensaje");
+
+    const avisoSinDatos =
+      document.getElementById("aviso-sin-datos");
+
+    let usuarios = [];
+    let ejemplares = [];
+    let prestamos = [];
+
+    function escaparHtml(texto) {
+      const caracteres = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;",
+      };
+
+      return String(texto ?? "").replace(
+        /[&<>"']/g,
+        caracter => caracteres[caracter]
+      );
+    }
+
+    function mostrarMensaje(texto, tipo = "exito") {
+      mensaje.textContent = texto;
+      mensaje.className = `mensaje-sistema ${tipo}`;
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+
+      setTimeout(() => {
+        mensaje.classList.add("oculto");
+      }, 4500);
+    }
+
+    async function solicitar(url, opciones = {}) {
+      const respuesta = await fetch(url, opciones);
+
+      if (respuesta.status === 401) {
+        window.location.href = "/";
+        return null;
+      }
+
+      const resultado = await respuesta.json();
+
+      if (!respuesta.ok) {
+        throw new Error(
+          resultado.mensaje ||
+          "Ocurrió un error inesperado."
+        );
+      }
+
+      return resultado;
+    }
+
+    function obtenerFechaLocal(fecha) {
+      const anio = fecha.getFullYear();
+
+      const mes = String(
+        fecha.getMonth() + 1
+      ).padStart(2, "0");
+
+      const dia = String(
+        fecha.getDate()
+      ).padStart(2, "0");
+
+      return `${anio}-${mes}-${dia}`;
+    }
+
+    function configurarFechaVencimiento() {
+      const hoy = new Date();
+
+      const fechaPredeterminada = new Date();
+      fechaPredeterminada.setDate(
+        fechaPredeterminada.getDate() + 14
+      );
+
+      fechaVencimiento.min =
+        obtenerFechaLocal(hoy);
+
+      fechaVencimiento.value =
+        obtenerFechaLocal(fechaPredeterminada);
+    }
+
+    function formatearFecha(fecha) {
+      if (!fecha) {
+        return "—";
+      }
+
+      const parteFecha = String(fecha)
+        .substring(0, 10)
+        .split("-");
+
+      if (parteFecha.length !== 3) {
+        return escaparHtml(fecha);
+      }
+
+      const [anio, mes, dia] = parteFecha;
+
+      return `${dia}/${mes}/${anio}`;
+    }
+
+    function textoEstado(estado) {
+      const textos = {
+        activo: "Activo",
+        vencido: "Vencido",
+        devuelto: "Devuelto",
+      };
+
+      return textos[estado] || estado;
+    }
+
+    function claseEstado(estado) {
+      const clases = {
+        activo: "estado-prestamo-activo",
+        vencido: "estado-prestamo-vencido",
+        devuelto: "estado-prestamo-devuelto",
+      };
+
+      return clases[estado] || "";
+    }
+
+    async function cargarDatosFormulario() {
+      try {
+        const [
+          respuestaUsuarios,
+          respuestaEjemplares,
+        ] = await Promise.all([
+          solicitar(
+            "/api/prestamos/datos/usuarios"
+          ),
+
+          solicitar(
+            "/api/prestamos/datos/ejemplares"
+          ),
+        ]);
+
+        if (!respuestaUsuarios || !respuestaEjemplares) {
+          return;
+        }
+
+        usuarios = respuestaUsuarios;
+        ejemplares = respuestaEjemplares;
+
+        completarUsuarios();
+        completarEjemplares();
+        mostrarAvisos();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    function completarUsuarios() {
+      selectUsuario.innerHTML = `
+        <option value="">
+          Seleccionar usuario
+        </option>
+      `;
+
+      selectUsuario.innerHTML += usuarios
+        .map(usuario => {
+          const nombreCompleto =
+            `${usuario.apellido}, ${usuario.nombre}`;
+
+          return `
+            <option value="${usuario.id}">
+              ${escaparHtml(nombreCompleto)}
+              — ${escaparHtml(usuario.email)}
+            </option>
+          `;
+        })
+        .join("");
+    }
+
+    function completarEjemplares() {
+      selectEjemplar.innerHTML = `
+        <option value="">
+          Seleccionar ejemplar
+        </option>
+      `;
+
+      selectEjemplar.innerHTML += ejemplares
+        .map(ejemplar => {
+          const autor = ejemplar.autores
+            ? ` — ${ejemplar.autores}`
+            : "";
+
+          return `
+            <option value="${ejemplar.id}">
+              ${escaparHtml(ejemplar.titulo)}
+              — ${escaparHtml(ejemplar.codigo)}
+              ${escaparHtml(autor)}
+            </option>
+          `;
+        })
+        .join("");
+    }
+
+    function mostrarAvisos() {
+      const avisos = [];
+
+      if (usuarios.length === 0) {
+        avisos.push(
+          "No hay usuarios comunes activos. Registrá un usuario antes de crear un préstamo."
+        );
+      }
+
+      if (ejemplares.length === 0) {
+        avisos.push(
+          "No hay ejemplares disponibles para prestar."
+        );
+      }
+
+      if (avisos.length === 0) {
+        avisoSinDatos.classList.add("oculto");
+        return;
+      }
+
+      avisoSinDatos.innerHTML = avisos
+        .map(aviso => `<p>${escaparHtml(aviso)}</p>`)
+        .join("");
+
+      avisoSinDatos.classList.remove("oculto");
+    }
+
+    async function registrarPrestamo(evento) {
+      evento.preventDefault();
+
+      const datos = {
+        usuario_id: selectUsuario.value,
+        ejemplar_id: selectEjemplar.value,
+        fecha_vencimiento: fechaVencimiento.value,
+      };
+
+      if (
+        !datos.usuario_id ||
+        !datos.ejemplar_id ||
+        !datos.fecha_vencimiento
+      ) {
+        mostrarMensaje(
+          "Completá todos los campos del préstamo.",
+          "error"
+        );
+
+        return;
+      }
+
+      try {
+        const resultado = await solicitar(
+          "/api/prestamos",
+          {
+            method: "POST",
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+
+            body: JSON.stringify(datos),
+          }
+        );
+
+        mostrarMensaje(resultado.mensaje);
+
+        formularioPrestamo.reset();
+        configurarFechaVencimiento();
+
+        await cargarDatosFormulario();
+        await cargarPrestamos();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    async function cargarPrestamos() {
+      const parametros = new URLSearchParams({
+        buscar:
+          document.getElementById("buscar")
+            .value
+            .trim(),
+
+        estado:
+          document.getElementById("estado")
+            .value,
+      });
+
+      try {
+        const resultado = await solicitar(
+          `/api/prestamos?${parametros}`
+        );
+
+        if (!resultado) {
+          return;
+        }
+
+        prestamos = resultado;
+
+        mostrarPrestamos();
+        actualizarResumen();
+      } catch (error) {
+        tablaPrestamos.innerHTML = `
+          <tr>
+            <td colspan="7">
+              ${escaparHtml(error.message)}
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function mostrarPrestamos() {
+      if (prestamos.length === 0) {
+        tablaPrestamos.innerHTML = `
+          <tr>
+            <td colspan="7">
+              No se encontraron préstamos.
+            </td>
+          </tr>
+        `;
+
+        return;
+      }
+
+      tablaPrestamos.innerHTML = prestamos
+        .map(prestamo => {
+          const usuarioCompleto =
+            `${prestamo.usuario_apellido}, ` +
+            `${prestamo.usuario_nombre}`;
+
+          const prestamoFinalizado =
+            prestamo.estado === "devuelto";
+
+          return `
+            <tr class="${
+              prestamo.estado === "vencido"
+                ? "fila-vencida"
+                : ""
+            }">
+              <td>
+                <strong>
+                  ${escaparHtml(usuarioCompleto)}
+                </strong>
+
+                <small class="detalle-tabla">
+                  ${escaparHtml(
+                    prestamo.usuario_email
+                  )}
+                </small>
+              </td>
+
+              <td>
+                <strong>
+                  ${escaparHtml(
+                    prestamo.libro_titulo
+                  )}
+                </strong>
+
+                <small class="detalle-tabla">
+                  Ejemplar:
+                  ${escaparHtml(
+                    prestamo.ejemplar_codigo
+                  )}
+
+                  ${
+                    prestamo.libro_isbn
+                      ? ` · ISBN: ${escaparHtml(
+                          prestamo.libro_isbn
+                        )}`
+                      : ""
+                  }
+                </small>
+              </td>
+
+              <td>
+                ${formatearFecha(
+                  prestamo.fecha_prestamo
+                )}
+              </td>
+
+              <td>
+                ${formatearFecha(
+                  prestamo.fecha_vencimiento
+                )}
+              </td>
+
+              <td>
+                ${formatearFecha(
+                  prestamo.fecha_devolucion
+                )}
+              </td>
+
+              <td>
+                <span class="${
+                  claseEstado(prestamo.estado)
+                }">
+                  ${textoEstado(prestamo.estado)}
+                </span>
+              </td>
+
+              <td>
+                ${
+                  prestamoFinalizado
+                    ? `
+                      <span class="texto-secundario">
+                        Finalizado
+                      </span>
+                    `
+                    : `
+                      <button
+                        type="button"
+                        class="boton-exito"
+                        data-accion="devolucion"
+                        data-id="${prestamo.id}"
+                      >
+                        Registrar devolución
+                      </button>
+                    `
+                }
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function actualizarResumen() {
+      const activos = prestamos.filter(
+        prestamo => prestamo.estado === "activo"
+      ).length;
+
+      const vencidos = prestamos.filter(
+        prestamo => prestamo.estado === "vencido"
+      ).length;
+
+      const devueltos = prestamos.filter(
+        prestamo => prestamo.estado === "devuelto"
+      ).length;
+
+      document.getElementById(
+        "cantidad-activos"
+      ).textContent = activos;
+
+      document.getElementById(
+        "cantidad-vencidos"
+      ).textContent = vencidos;
+
+      document.getElementById(
+        "cantidad-devueltos"
+      ).textContent = devueltos;
+    }
+
+    async function registrarDevolucion(id) {
+      const confirmado = window.confirm(
+        "¿Confirmás que el ejemplar fue devuelto?"
+      );
+
+      if (!confirmado) {
+        return;
+      }
+
+      try {
+        const resultado = await solicitar(
+          `/api/prestamos/${id}/devolucion`,
+          {
+            method: "PATCH",
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        mostrarMensaje(resultado.mensaje);
+
+        await cargarDatosFormulario();
+        await cargarPrestamos();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    formularioPrestamo.addEventListener(
+      "submit",
+      registrarPrestamo
+    );
+
+    formularioFiltros.addEventListener(
+      "submit",
+      evento => {
+        evento.preventDefault();
+        cargarPrestamos();
+      }
+    );
+
+    document
+      .getElementById("limpiar-filtros")
+      .addEventListener("click", () => {
+        document.getElementById("buscar").value =
+          "";
+
+        document.getElementById("estado").value =
+          "todos";
+
+        cargarPrestamos();
+      });
+
+    tablaPrestamos.addEventListener(
+      "click",
+      evento => {
+        const boton = evento.target.closest(
+          "button[data-accion='devolucion']"
+        );
+
+        if (!boton) {
+          return;
+        }
+
+        registrarDevolucion(
+          Number(boton.dataset.id)
+        );
+      }
+    );
+
+    async function iniciarPagina() {
+      configurarFechaVencimiento();
+      await cargarDatosFormulario();
+      await cargarPrestamos();
+    }
+
+    iniciarPagina();
+  </script>
+</body>
+</html>

@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Solicitudes | Biblioteca</title>
+
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+
+<body class="pagina-sistema">
+  <header class="barra-superior">
+    <div>
+      <h1>Solicitudes de préstamo</h1>
+      <p>Biblioteca del Instituto</p>
+    </div>
+
+    <nav class="acciones-superiores">
+      <a
+        href="/prestamos"
+        class="boton-secundario"
+      >
+        Préstamos
+      </a>
+
+      <a
+        href="/inicio"
+        class="boton-secundario"
+      >
+        Volver al inicio
+      </a>
+
+      <a
+        href="/auth/logout"
+        class="boton-salir"
+      >
+        Cerrar sesión
+      </a>
+    </nav>
+  </header>
+
+  <main class="contenido-principal">
+    <div
+      id="mensaje"
+      class="mensaje-sistema oculto"
+    ></div>
+
+    <section class="panel-listado">
+      <div class="encabezado-seccion">
+        <div>
+          <h2>Solicitudes recibidas</h2>
+
+          <p>
+            Aprobá o rechazá las solicitudes enviadas por
+            los usuarios.
+          </p>
+        </div>
+      </div>
+
+      <form
+        id="formulario-filtros"
+        class="filtros-solicitudes"
+      >
+        <div class="grupo-formulario">
+          <label for="buscar">
+            Usuario, correo, libro o ISBN
+          </label>
+
+          <input
+            type="search"
+            id="buscar"
+            placeholder="Buscar solicitud..."
+          >
+        </div>
+
+        <div class="grupo-formulario">
+          <label for="estado">
+            Estado
+          </label>
+
+          <select id="estado">
+            <option value="todos">
+              Todos
+            </option>
+
+            <option value="pendientes">
+              Pendientes
+            </option>
+
+            <option value="aprobadas">
+              Aprobadas
+            </option>
+
+            <option value="rechazadas">
+              Rechazadas
+            </option>
+
+            <option value="canceladas">
+              Canceladas
+            </option>
+          </select>
+        </div>
+
+        <div class="acciones-filtros">
+          <button
+            type="submit"
+            class="boton-principal boton-ajustado"
+          >
+            Filtrar
+          </button>
+
+          <button
+            type="button"
+            id="limpiar-filtros"
+            class="boton-gris"
+          >
+            Limpiar
+          </button>
+        </div>
+      </form>
+
+      <div class="resumen-solicitudes">
+        <article>
+          <span>Pendientes</span>
+          <strong id="cantidad-pendientes">0</strong>
+        </article>
+
+        <article>
+          <span>Aprobadas</span>
+          <strong id="cantidad-aprobadas">0</strong>
+        </article>
+
+        <article>
+          <span>Rechazadas</span>
+          <strong id="cantidad-rechazadas">0</strong>
+        </article>
+
+        <article>
+          <span>Canceladas</span>
+          <strong id="cantidad-canceladas">0</strong>
+        </article>
+      </div>
+
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Libro</th>
+              <th>Fecha</th>
+              <th>Disponibilidad</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody id="tabla-solicitudes">
+            <tr>
+              <td colspan="6">
+                Cargando solicitudes...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const formularioFiltros =
+      document.getElementById("formulario-filtros");
+
+    const tablaSolicitudes =
+      document.getElementById("tabla-solicitudes");
+
+    const mensaje =
+      document.getElementById("mensaje");
+
+    let solicitudes = [];
+
+    function escaparHtml(texto) {
+      const caracteres = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;",
+      };
+
+      return String(texto ?? "").replace(
+        /[&<>"']/g,
+        caracter => caracteres[caracter]
+      );
+    }
+
+    function mostrarMensaje(texto, tipo = "exito") {
+      mensaje.textContent = texto;
+      mensaje.className = `mensaje-sistema ${tipo}`;
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+
+      setTimeout(() => {
+        mensaje.classList.add("oculto");
+      }, 4500);
+    }
+
+    async function solicitar(url, opciones = {}) {
+      const respuesta = await fetch(url, opciones);
+
+      if (respuesta.status === 401) {
+        window.location.href = "/";
+        return null;
+      }
+
+      const resultado = await respuesta.json();
+
+      if (!respuesta.ok) {
+        throw new Error(
+          resultado.mensaje ||
+          "Ocurrió un error inesperado."
+        );
+      }
+
+      return resultado;
+    }
+
+    function formatearFecha(fecha) {
+      if (!fecha) {
+        return "—";
+      }
+
+      const partes = String(fecha)
+        .substring(0, 10)
+        .split("-");
+
+      if (partes.length !== 3) {
+        return escaparHtml(fecha);
+      }
+
+      const [anio, mes, dia] = partes;
+
+      return `${dia}/${mes}/${anio}`;
+    }
+
+    function obtenerFechaLocal(fecha) {
+      const anio = fecha.getFullYear();
+
+      const mes = String(
+        fecha.getMonth() + 1
+      ).padStart(2, "0");
+
+      const dia = String(
+        fecha.getDate()
+      ).padStart(2, "0");
+
+      return `${anio}-${mes}-${dia}`;
+    }
+
+    function obtenerFechaPredeterminada() {
+      const fecha = new Date();
+
+      fecha.setDate(
+        fecha.getDate() + 14
+      );
+
+      return obtenerFechaLocal(fecha);
+    }
+
+    function claseEstado(estado) {
+      const clases = {
+        pendiente: "estado-solicitud-pendiente",
+        aprobada: "estado-solicitud-aprobada",
+        rechazada: "estado-solicitud-rechazada",
+        cancelada: "estado-solicitud-cancelada",
+      };
+
+      return clases[estado] || "";
+    }
+
+    function textoEstado(estado) {
+      const textos = {
+        pendiente: "Pendiente",
+        aprobada: "Aprobada",
+        rechazada: "Rechazada",
+        cancelada: "Cancelada",
+      };
+
+      return textos[estado] || estado;
+    }
+
+    async function cargarSolicitudes() {
+      const parametros = new URLSearchParams({
+        buscar:
+          document.getElementById("buscar")
+            .value
+            .trim(),
+
+        estado:
+          document.getElementById("estado")
+            .value,
+      });
+
+      try {
+        const resultado = await solicitar(
+          `/api/prestamos/solicitudes?${parametros}`
+        );
+
+        if (!resultado) {
+          return;
+        }
+
+        solicitudes = resultado;
+
+        mostrarSolicitudes();
+        actualizarResumen();
+      } catch (error) {
+        tablaSolicitudes.innerHTML = `
+          <tr>
+            <td colspan="6">
+              ${escaparHtml(error.message)}
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function mostrarSolicitudes() {
+      if (solicitudes.length === 0) {
+        tablaSolicitudes.innerHTML = `
+          <tr>
+            <td colspan="6">
+              No se encontraron solicitudes.
+            </td>
+          </tr>
+        `;
+
+        return;
+      }
+
+      tablaSolicitudes.innerHTML = solicitudes
+        .map(solicitud => {
+          const nombreUsuario =
+            `${solicitud.usuario_apellido}, ` +
+            `${solicitud.usuario_nombre}`;
+
+          const disponibles = Number(
+            solicitud.ejemplares_disponibles
+          );
+
+          const puedeAprobar =
+            solicitud.estado === "pendiente" &&
+            solicitud.usuario_activo === 1 &&
+            solicitud.libro_activo === 1 &&
+            disponibles > 0;
+
+          const estaPendiente =
+            solicitud.estado === "pendiente";
+
+          return `
+            <tr>
+              <td>
+                <strong>
+                  ${escaparHtml(nombreUsuario)}
+                </strong>
+
+                <small class="detalle-tabla">
+                  ${escaparHtml(
+                    solicitud.usuario_email
+                  )}
+                </small>
+
+                ${
+                  solicitud.usuario_activo !== 1
+                    ? `
+                      <small class="detalle-error">
+                        Usuario inactivo
+                      </small>
+                    `
+                    : ""
+                }
+              </td>
+
+              <td>
+                <strong>
+                  ${escaparHtml(
+                    solicitud.libro_titulo
+                  )}
+                </strong>
+
+                <small class="detalle-tabla">
+                  ${
+                    escaparHtml(solicitud.autores) ||
+                    "Autor no informado"
+                  }
+
+                  ${
+                    solicitud.editorial
+                      ? ` · ${escaparHtml(
+                          solicitud.editorial
+                        )}`
+                      : ""
+                  }
+                </small>
+
+                ${
+                  solicitud.libro_isbn
+                    ? `
+                      <small class="detalle-tabla">
+                        ISBN:
+                        ${escaparHtml(
+                          solicitud.libro_isbn
+                        )}
+                      </small>
+                    `
+                    : ""
+                }
+
+                ${
+                  solicitud.libro_activo !== 1
+                    ? `
+                      <small class="detalle-error">
+                        Libro inactivo
+                      </small>
+                    `
+                    : ""
+                }
+              </td>
+
+              <td>
+                ${formatearFecha(
+                  solicitud.fecha_solicitud
+                )}
+              </td>
+
+              <td>
+                <span class="${
+                  disponibles > 0
+                    ? "estado-disponible"
+                    : "estado-no-disponible"
+                }">
+                  ${
+                    disponibles > 0
+                      ? `${disponibles} disponible(s)`
+                      : "Sin ejemplares"
+                  }
+                </span>
+              </td>
+
+              <td>
+                <span class="${
+                  claseEstado(solicitud.estado)
+                }">
+                  ${textoEstado(solicitud.estado)}
+                </span>
+              </td>
+
+              <td>
+                ${
+                  estaPendiente
+                    ? `
+                      <div class="acciones-tabla">
+                        <button
+                          type="button"
+                          class="boton-exito"
+                          data-accion="aprobar"
+                          data-id="${solicitud.id}"
+                          ${
+                            puedeAprobar
+                              ? ""
+                              : "disabled"
+                          }
+                        >
+                          Aprobar
+                        </button>
+
+                        <button
+                          type="button"
+                          class="boton-peligro"
+                          data-accion="rechazar"
+                          data-id="${solicitud.id}"
+                        >
+                          Rechazar
+                        </button>
+                      </div>
+                    `
+                    : `
+                      <span class="texto-secundario">
+                        Procesada
+                      </span>
+                    `
+                }
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function actualizarResumen() {
+      const pendientes = solicitudes.filter(
+        solicitud =>
+          solicitud.estado === "pendiente"
+      ).length;
+
+      const aprobadas = solicitudes.filter(
+        solicitud =>
+          solicitud.estado === "aprobada"
+      ).length;
+
+      const rechazadas = solicitudes.filter(
+        solicitud =>
+          solicitud.estado === "rechazada"
+      ).length;
+
+      const canceladas = solicitudes.filter(
+        solicitud =>
+          solicitud.estado === "cancelada"
+      ).length;
+
+      document.getElementById(
+        "cantidad-pendientes"
+      ).textContent = pendientes;
+
+      document.getElementById(
+        "cantidad-aprobadas"
+      ).textContent = aprobadas;
+
+      document.getElementById(
+        "cantidad-rechazadas"
+      ).textContent = rechazadas;
+
+      document.getElementById(
+        "cantidad-canceladas"
+      ).textContent = canceladas;
+    }
+
+    async function aprobarSolicitud(id) {
+      const solicitud = solicitudes.find(
+        elemento => elemento.id === id
+      );
+
+      if (!solicitud) {
+        return;
+      }
+
+      const fechaPredeterminada =
+        obtenerFechaPredeterminada();
+
+      const fechaVencimiento = window.prompt(
+        `Ingresá la fecha de vencimiento para "${solicitud.libro_titulo}" en formato AAAA-MM-DD:`,
+        fechaPredeterminada
+      );
+
+      if (fechaVencimiento === null) {
+        return;
+      }
+
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(
+          fechaVencimiento
+        )
+      ) {
+        mostrarMensaje(
+          "Ingresá una fecha válida en formato AAAA-MM-DD.",
+          "error"
+        );
+
+        return;
+      }
+
+      const confirmado = window.confirm(
+        "¿Confirmás la aprobación de esta solicitud?"
+      );
+
+      if (!confirmado) {
+        return;
+      }
+
+      try {
+        const resultado = await solicitar(
+          `/api/prestamos/solicitudes/${id}/aprobar`,
+          {
+            method: "POST",
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+
+            body: JSON.stringify({
+              fecha_vencimiento: fechaVencimiento,
+            }),
+          }
+        );
+
+        mostrarMensaje(resultado.mensaje);
+
+        await cargarSolicitudes();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    async function rechazarSolicitud(id) {
+      const confirmado = window.confirm(
+        "¿Seguro que querés rechazar esta solicitud?"
+      );
+
+      if (!confirmado) {
+        return;
+      }
+
+      try {
+        const resultado = await solicitar(
+          `/api/prestamos/solicitudes/${id}/rechazar`,
+          {
+            method: "PATCH",
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        mostrarMensaje(resultado.mensaje);
+
+        await cargarSolicitudes();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    formularioFiltros.addEventListener(
+      "submit",
+      evento => {
+        evento.preventDefault();
+        cargarSolicitudes();
+      }
+    );
+
+    document
+      .getElementById("limpiar-filtros")
+      .addEventListener("click", () => {
+        document.getElementById("buscar").value =
+          "";
+
+        document.getElementById("estado").value =
+          "todos";
+
+        cargarSolicitudes();
+      });
+
+    tablaSolicitudes.addEventListener(
+      "click",
+      evento => {
+        const boton = evento.target.closest(
+          "button[data-accion]"
+        );
+
+        if (!boton || boton.disabled) {
+          return;
+        }
+
+        const id = Number(boton.dataset.id);
+        const accion = boton.dataset.accion;
+
+        if (accion === "aprobar") {
+          aprobarSolicitud(id);
+        }
+
+        if (accion === "rechazar") {
+          rechazarSolicitud(id);
+        }
+      }
+    );
+
+    cargarSolicitudes();
+  </script>
+</body>
+</html>

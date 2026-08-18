@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Mi biblioteca</title>
+
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+
+<body class="pagina-sistema">
+  <header class="barra-superior">
+    <div>
+      <h1>Mi biblioteca</h1>
+      <p id="nombre-usuario">
+        Cargando usuario...
+      </p>
+    </div>
+
+    <a href="/auth/logout" class="boton-salir">
+      Cerrar sesión
+    </a>
+  </header>
+
+  <main class="contenido-principal">
+    <div
+      id="mensaje"
+      class="mensaje-sistema oculto"
+    ></div>
+
+    <nav class="navegacion-usuario">
+      <a href="#catalogo">Buscar libros</a>
+      <a href="#solicitudes">Mis solicitudes</a>
+      <a href="#historial">Mi historial</a>
+    </nav>
+
+    <!-- CATÁLOGO -->
+
+    <section
+      id="catalogo"
+      class="panel-listado"
+    >
+      <div class="encabezado-seccion">
+        <div>
+          <h2>Catálogo de libros</h2>
+
+          <p>
+            Buscá libros y consultá si tienen ejemplares
+            disponibles.
+          </p>
+        </div>
+      </div>
+
+      <form
+        id="formulario-filtros"
+        class="filtros-portal"
+      >
+        <div class="grupo-formulario">
+          <label for="buscar">
+            Título, autor, editorial, ISBN o categoría
+          </label>
+
+          <input
+            type="search"
+            id="buscar"
+            placeholder="Buscar libro..."
+          >
+        </div>
+
+        <div class="grupo-formulario">
+          <label for="disponibilidad">
+            Disponibilidad
+          </label>
+
+          <select id="disponibilidad">
+            <option value="todos">
+              Todos
+            </option>
+
+            <option value="disponibles">
+              Disponibles
+            </option>
+
+            <option value="no_disponibles">
+              No disponibles
+            </option>
+          </select>
+        </div>
+
+        <div class="acciones-filtros">
+          <button
+            type="submit"
+            class="boton-principal boton-ajustado"
+          >
+            Buscar
+          </button>
+
+          <button
+            type="button"
+            id="limpiar-filtros"
+            class="boton-gris"
+          >
+            Limpiar
+          </button>
+        </div>
+      </form>
+
+      <div
+        id="contenedor-libros"
+        class="cuadricula-libros"
+      >
+        <p>Cargando libros...</p>
+      </div>
+    </section>
+
+    <!-- SOLICITUDES -->
+
+    <section
+      id="solicitudes"
+      class="panel-listado"
+    >
+      <div class="encabezado-seccion">
+        <div>
+          <h2>Mis solicitudes</h2>
+
+          <p>
+            Consultá el estado de tus solicitudes de préstamo.
+          </p>
+        </div>
+      </div>
+
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>Libro</th>
+              <th>Fecha</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+
+          <tbody id="tabla-solicitudes">
+            <tr>
+              <td colspan="4">
+                Cargando solicitudes...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- HISTORIAL -->
+
+    <section
+      id="historial"
+      class="panel-listado"
+    >
+      <div class="encabezado-seccion">
+        <div>
+          <h2>Mi historial de préstamos</h2>
+
+          <p>
+            Consultá tus préstamos actuales y anteriores.
+          </p>
+        </div>
+      </div>
+
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>Libro</th>
+              <th>Ejemplar</th>
+              <th>Préstamo</th>
+              <th>Vencimiento</th>
+              <th>Devolución</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+
+          <tbody id="tabla-historial">
+            <tr>
+              <td colspan="6">
+                Cargando historial...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const mensaje =
+      document.getElementById("mensaje");
+
+    const formularioFiltros =
+      document.getElementById("formulario-filtros");
+
+    const contenedorLibros =
+      document.getElementById("contenedor-libros");
+
+    const tablaSolicitudes =
+      document.getElementById("tabla-solicitudes");
+
+    const tablaHistorial =
+      document.getElementById("tabla-historial");
+
+    let libros = [];
+    let solicitudes = [];
+    let historial = [];
+
+    function escaparHtml(texto) {
+      const caracteres = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;",
+      };
+
+      return String(texto ?? "").replace(
+        /[&<>"']/g,
+        caracter => caracteres[caracter]
+      );
+    }
+
+    function mostrarMensaje(texto, tipo = "exito") {
+      mensaje.textContent = texto;
+      mensaje.className = `mensaje-sistema ${tipo}`;
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+
+      setTimeout(() => {
+        mensaje.classList.add("oculto");
+      }, 4500);
+    }
+
+    async function solicitar(url, opciones = {}) {
+      const respuesta = await fetch(url, opciones);
+
+      if (respuesta.status === 401) {
+        window.location.href = "/";
+        return null;
+      }
+
+      if (respuesta.status === 403) {
+        window.location.href = "/";
+        return null;
+      }
+
+      const resultado = await respuesta.json();
+
+      if (!respuesta.ok) {
+        throw new Error(
+          resultado.mensaje ||
+          "Ocurrió un error inesperado."
+        );
+      }
+
+      return resultado;
+    }
+
+    function formatearFecha(fecha) {
+      if (!fecha) {
+        return "—";
+      }
+
+      const partes = String(fecha)
+        .substring(0, 10)
+        .split("-");
+
+      if (partes.length !== 3) {
+        return escaparHtml(fecha);
+      }
+
+      const [anio, mes, dia] = partes;
+
+      return `${dia}/${mes}/${anio}`;
+    }
+
+    async function cargarSesion() {
+      try {
+        const usuario = await solicitar(
+          "/auth/sesion"
+        );
+
+        if (!usuario) {
+          return;
+        }
+
+        document.getElementById(
+          "nombre-usuario"
+        ).textContent =
+          `${usuario.nombre} ${usuario.apellido}`;
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    /* =========================
+       LIBROS
+    ========================= */
+
+    async function cargarLibros() {
+      const parametros = new URLSearchParams({
+        buscar:
+          document.getElementById("buscar")
+            .value
+            .trim(),
+
+        disponibilidad:
+          document.getElementById(
+            "disponibilidad"
+          ).value,
+      });
+
+      try {
+        const resultado = await solicitar(
+          `/api/mi-biblioteca/libros?${parametros}`
+        );
+
+        if (!resultado) {
+          return;
+        }
+
+        libros = resultado;
+        mostrarLibros();
+      } catch (error) {
+        contenedorLibros.innerHTML = `
+          <p class="mensaje-vacio">
+            ${escaparHtml(error.message)}
+          </p>
+        `;
+      }
+    }
+
+    function mostrarLibros() {
+      if (libros.length === 0) {
+        contenedorLibros.innerHTML = `
+          <p class="mensaje-vacio">
+            No se encontraron libros.
+          </p>
+        `;
+
+        return;
+      }
+
+      contenedorLibros.innerHTML = libros
+        .map(libro => {
+          const disponibles = Number(
+            libro.ejemplares_disponibles
+          );
+
+          const total = Number(
+            libro.ejemplares_total
+          );
+
+          const disponible = disponibles > 0;
+
+          return `
+            <article class="tarjeta-libro-usuario">
+              <div class="cabecera-libro-usuario">
+                <div class="icono-libro-usuario">
+                  📘
+                </div>
+
+                <span class="${
+                  disponible
+                    ? "estado-disponible"
+                    : "estado-no-disponible"
+                }">
+                  ${
+                    disponible
+                      ? `${disponibles} disponible(s)`
+                      : "No disponible"
+                  }
+                </span>
+              </div>
+
+              <h3>
+                ${escaparHtml(libro.titulo)}
+              </h3>
+
+              <p class="autor-libro">
+                ${
+                  escaparHtml(libro.autores) ||
+                  "Autor no informado"
+                }
+              </p>
+
+              <div class="datos-libro-usuario">
+                <p>
+                  <strong>Editorial:</strong>
+                  ${
+                    escaparHtml(libro.editorial) ||
+                    "No informada"
+                  }
+                </p>
+
+                <p>
+                  <strong>Categoría:</strong>
+                  ${
+                    escaparHtml(libro.categoria) ||
+                    "No informada"
+                  }
+                </p>
+
+                <p>
+                  <strong>Año:</strong>
+                  ${
+                    libro.anio_publicacion ||
+                    "No informado"
+                  }
+                </p>
+
+                <p>
+                  <strong>Ejemplares:</strong>
+                  ${total}
+                </p>
+
+                ${
+                  libro.isbn
+                    ? `
+                      <p>
+                        <strong>ISBN:</strong>
+                        ${escaparHtml(libro.isbn)}
+                      </p>
+                    `
+                    : ""
+                }
+              </div>
+
+              ${
+                libro.descripcion
+                  ? `
+                    <p class="descripcion-libro">
+                      ${escaparHtml(libro.descripcion)}
+                    </p>
+                  `
+                  : ""
+              }
+
+              <button
+                type="button"
+                class="${
+                  disponible
+                    ? "boton-principal"
+                    : "boton-deshabilitado"
+                }"
+                data-accion="solicitar"
+                data-id="${libro.id}"
+                ${disponible ? "" : "disabled"}
+              >
+                ${
+                  disponible
+                    ? "Solicitar préstamo"
+                    : "Sin disponibilidad"
+                }
+              </button>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    async function crearSolicitud(libroId) {
+      const libro = libros.find(
+        elemento => elemento.id === libroId
+      );
+
+      if (!libro) {
+        return;
+      }
+
+      const confirmado = window.confirm(
+        `¿Querés solicitar el préstamo de "${libro.titulo}"?`
+      );
+
+      if (!confirmado) {
+        return;
+      }
+
+      try {
+        const resultado = await solicitar(
+          "/api/mi-biblioteca/solicitudes",
+          {
+            method: "POST",
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+
+            body: JSON.stringify({
+              libro_id: libroId,
+            }),
+          }
+        );
+
+        mostrarMensaje(resultado.mensaje);
+
+        await cargarSolicitudes();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    /* =========================
+       SOLICITUDES
+    ========================= */
+
+    async function cargarSolicitudes() {
+      try {
+        const resultado = await solicitar(
+          "/api/mi-biblioteca/solicitudes"
+        );
+
+        if (!resultado) {
+          return;
+        }
+
+        solicitudes = resultado;
+        mostrarSolicitudes();
+      } catch (error) {
+        tablaSolicitudes.innerHTML = `
+          <tr>
+            <td colspan="4">
+              ${escaparHtml(error.message)}
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function claseSolicitud(estado) {
+      const clases = {
+        pendiente: "estado-solicitud-pendiente",
+        aprobada: "estado-solicitud-aprobada",
+        rechazada: "estado-solicitud-rechazada",
+        cancelada: "estado-solicitud-cancelada",
+      };
+
+      return clases[estado] || "";
+    }
+
+    function textoSolicitud(estado) {
+      const textos = {
+        pendiente: "Pendiente",
+        aprobada: "Aprobada",
+        rechazada: "Rechazada",
+        cancelada: "Cancelada",
+      };
+
+      return textos[estado] || estado;
+    }
+
+    function mostrarSolicitudes() {
+      if (solicitudes.length === 0) {
+        tablaSolicitudes.innerHTML = `
+          <tr>
+            <td colspan="4">
+              No tenés solicitudes registradas.
+            </td>
+          </tr>
+        `;
+
+        return;
+      }
+
+      tablaSolicitudes.innerHTML = solicitudes
+        .map(solicitud => {
+          return `
+            <tr>
+              <td>
+                <strong>
+                  ${escaparHtml(solicitud.titulo)}
+                </strong>
+
+                <small class="detalle-tabla">
+                  ${
+                    escaparHtml(solicitud.autores) ||
+                    "Autor no informado"
+                  }
+
+                  ${
+                    solicitud.isbn
+                      ? ` · ISBN: ${escaparHtml(
+                          solicitud.isbn
+                        )}`
+                      : ""
+                  }
+                </small>
+              </td>
+
+              <td>
+                ${formatearFecha(
+                  solicitud.fecha_solicitud
+                )}
+              </td>
+
+              <td>
+                <span class="${
+                  claseSolicitud(solicitud.estado)
+                }">
+                  ${textoSolicitud(solicitud.estado)}
+                </span>
+              </td>
+
+              <td>
+                ${
+                  solicitud.estado === "pendiente"
+                    ? `
+                      <button
+                        type="button"
+                        class="boton-peligro"
+                        data-accion="cancelar"
+                        data-id="${solicitud.id}"
+                      >
+                        Cancelar
+                      </button>
+                    `
+                    : `
+                      <span class="texto-secundario">
+                        Sin acciones
+                      </span>
+                    `
+                }
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    async function cancelarSolicitud(id) {
+      const confirmado = window.confirm(
+        "¿Seguro que querés cancelar esta solicitud?"
+      );
+
+      if (!confirmado) {
+        return;
+      }
+
+      try {
+        const resultado = await solicitar(
+          `/api/mi-biblioteca/solicitudes/${id}/cancelar`,
+          {
+            method: "PATCH",
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        mostrarMensaje(resultado.mensaje);
+        await cargarSolicitudes();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    /* =========================
+       HISTORIAL
+    ========================= */
+
+    async function cargarHistorial() {
+      try {
+        const resultado = await solicitar(
+          "/api/mi-biblioteca/historial"
+        );
+
+        if (!resultado) {
+          return;
+        }
+
+        historial = resultado;
+        mostrarHistorial();
+      } catch (error) {
+        tablaHistorial.innerHTML = `
+          <tr>
+            <td colspan="6">
+              ${escaparHtml(error.message)}
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function clasePrestamo(estado) {
+      const clases = {
+        activo: "estado-prestamo-activo",
+        vencido: "estado-prestamo-vencido",
+        devuelto: "estado-prestamo-devuelto",
+      };
+
+      return clases[estado] || "";
+    }
+
+    function textoPrestamo(estado) {
+      const textos = {
+        activo: "Activo",
+        vencido: "Vencido",
+        devuelto: "Devuelto",
+      };
+
+      return textos[estado] || estado;
+    }
+
+    function mostrarHistorial() {
+      if (historial.length === 0) {
+        tablaHistorial.innerHTML = `
+          <tr>
+            <td colspan="6">
+              Todavía no tenés préstamos registrados.
+            </td>
+          </tr>
+        `;
+
+        return;
+      }
+
+      tablaHistorial.innerHTML = historial
+        .map(prestamo => {
+          return `
+            <tr class="${
+              prestamo.estado === "vencido"
+                ? "fila-vencida"
+                : ""
+            }">
+              <td>
+                <strong>
+                  ${escaparHtml(prestamo.titulo)}
+                </strong>
+
+                <small class="detalle-tabla">
+                  ${
+                    escaparHtml(prestamo.autores) ||
+                    "Autor no informado"
+                  }
+
+                  ${
+                    prestamo.isbn
+                      ? ` · ISBN: ${escaparHtml(
+                          prestamo.isbn
+                        )}`
+                      : ""
+                  }
+                </small>
+              </td>
+
+              <td>
+                ${escaparHtml(
+                  prestamo.ejemplar_codigo
+                )}
+              </td>
+
+              <td>
+                ${formatearFecha(
+                  prestamo.fecha_prestamo
+                )}
+              </td>
+
+              <td>
+                ${formatearFecha(
+                  prestamo.fecha_vencimiento
+                )}
+              </td>
+
+              <td>
+                ${formatearFecha(
+                  prestamo.fecha_devolucion
+                )}
+              </td>
+
+              <td>
+                <span class="${
+                  clasePrestamo(prestamo.estado)
+                }">
+                  ${textoPrestamo(prestamo.estado)}
+                </span>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    /* =========================
+       EVENTOS
+    ========================= */
+
+    formularioFiltros.addEventListener(
+      "submit",
+      evento => {
+        evento.preventDefault();
+        cargarLibros();
+      }
+    );
+
+    document
+      .getElementById("limpiar-filtros")
+      .addEventListener("click", () => {
+        document.getElementById("buscar").value = "";
+
+        document.getElementById(
+          "disponibilidad"
+        ).value = "todos";
+
+        cargarLibros();
+      });
+
+    contenedorLibros.addEventListener(
+      "click",
+      evento => {
+        const boton = evento.target.closest(
+          "button[data-accion='solicitar']"
+        );
+
+        if (!boton) {
+          return;
+        }
+
+        crearSolicitud(
+          Number(boton.dataset.id)
+        );
+      }
+    );
+
+    tablaSolicitudes.addEventListener(
+      "click",
+      evento => {
+        const boton = evento.target.closest(
+          "button[data-accion='cancelar']"
+        );
+
+        if (!boton) {
+          return;
+        }
+
+        cancelarSolicitud(
+          Number(boton.dataset.id)
+        );
+      }
+    );
+
+    async function iniciarPagina() {
+      await cargarSesion();
+
+      await Promise.all([
+        cargarLibros(),
+        cargarSolicitudes(),
+        cargarHistorial(),
+      ]);
+    }
+
+    iniciarPagina();
+  </script>
+</body>
+</html>

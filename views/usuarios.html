@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Usuarios | Biblioteca</title>
+
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+
+<body class="pagina-sistema">
+  <header class="barra-superior">
+    <div>
+      <h1>Gestión de usuarios</h1>
+      <p>Biblioteca del Instituto</p>
+    </div>
+
+    <nav class="acciones-superiores">
+      <a href="/inicio" class="boton-secundario">
+        Volver al inicio
+      </a>
+
+      <a href="/auth/logout" class="boton-salir">
+        Cerrar sesión
+      </a>
+    </nav>
+  </header>
+
+  <main class="contenido-principal">
+    <div
+      id="mensaje"
+      class="mensaje-sistema oculto"
+    ></div>
+
+    <section class="panel-formulario">
+      <h2 id="titulo-formulario">
+        Registrar usuario
+      </h2>
+
+      <form id="formulario-usuario">
+        <input
+          type="hidden"
+          id="usuario-id"
+        >
+
+        <div class="rejilla-formulario">
+          <div class="grupo-formulario">
+            <label for="nombre">Nombre</label>
+
+            <input
+              type="text"
+              id="nombre"
+              required
+            >
+          </div>
+
+          <div class="grupo-formulario">
+            <label for="apellido">Apellido</label>
+
+            <input
+              type="text"
+              id="apellido"
+              required
+            >
+          </div>
+
+          <div class="grupo-formulario">
+            <label for="email">
+              Correo electrónico
+            </label>
+
+            <input
+              type="email"
+              id="email"
+              required
+            >
+          </div>
+
+          <div class="grupo-formulario">
+            <label for="password">
+              Contraseña
+            </label>
+
+            <input
+              type="password"
+              id="password"
+              minlength="6"
+            >
+
+            <small id="ayuda-password">
+              Mínimo 6 caracteres.
+            </small>
+          </div>
+
+          <div class="grupo-formulario">
+            <label for="rol">Rol</label>
+
+            <select id="rol" required>
+              <option value="usuario">
+                Usuario
+              </option>
+
+              <option value="bibliotecario">
+                Bibliotecario
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="acciones-formulario">
+          <button
+            type="submit"
+            class="boton-principal boton-ajustado"
+          >
+            Guardar usuario
+          </button>
+
+          <button
+            type="button"
+            id="cancelar-edicion"
+            class="boton-gris oculto"
+          >
+            Cancelar edición
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel-listado">
+      <div class="encabezado-seccion">
+        <div>
+          <h2>Listado de usuarios</h2>
+          <p>
+            Buscá por nombre, apellido o correo.
+          </p>
+        </div>
+      </div>
+
+      <form id="formulario-filtros" class="filtros">
+        <div class="grupo-formulario">
+          <label for="buscar">
+            Nombre, apellido o correo
+          </label>
+
+          <input
+            type="search"
+            id="buscar"
+            placeholder="Buscar usuario..."
+          >
+        </div>
+
+        <div class="grupo-formulario">
+          <label for="estado">Estado</label>
+
+          <select id="estado">
+            <option value="todos">
+              Todos
+            </option>
+
+            <option value="activos">
+              Activos
+            </option>
+
+            <option value="inactivos">
+              Inactivos
+            </option>
+          </select>
+        </div>
+
+        <div class="acciones-filtros">
+          <button
+            type="submit"
+            class="boton-principal boton-ajustado"
+          >
+            Filtrar
+          </button>
+
+          <button
+            type="button"
+            id="limpiar-filtros"
+            class="boton-gris"
+          >
+            Limpiar
+          </button>
+        </div>
+      </form>
+
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre completo</th>
+              <th>Correo</th>
+              <th>Rol</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody id="cuerpo-tabla">
+            <tr>
+              <td colspan="5">
+                Cargando usuarios...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const formularioUsuario =
+      document.getElementById("formulario-usuario");
+
+    const formularioFiltros =
+      document.getElementById("formulario-filtros");
+
+    const cuerpoTabla =
+      document.getElementById("cuerpo-tabla");
+
+    const mensaje =
+      document.getElementById("mensaje");
+
+    const usuarioId =
+      document.getElementById("usuario-id");
+
+    const tituloFormulario =
+      document.getElementById("titulo-formulario");
+
+    const botonCancelar =
+      document.getElementById("cancelar-edicion");
+
+    let usuariosActuales = [];
+
+    function mostrarMensaje(texto, tipo = "exito") {
+      mensaje.textContent = texto;
+      mensaje.className = `mensaje-sistema ${tipo}`;
+
+      setTimeout(() => {
+        mensaje.classList.add("oculto");
+      }, 4000);
+    }
+
+    function escaparHtml(texto) {
+      const caracteres = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;",
+      };
+
+      return String(texto).replace(
+        /[&<>"']/g,
+        caracter => caracteres[caracter]
+      );
+    }
+
+    async function cargarUsuarios() {
+      const buscar =
+        document.getElementById("buscar").value.trim();
+
+      const estado =
+        document.getElementById("estado").value;
+
+      const parametros = new URLSearchParams({
+        buscar,
+        estado,
+      });
+
+      try {
+        const respuesta = await fetch(
+          `/api/usuarios?${parametros}`
+        );
+
+        if (respuesta.status === 401) {
+          window.location.href = "/";
+          return;
+        }
+
+        const datos = await respuesta.json();
+
+        if (!respuesta.ok) {
+          throw new Error(
+            datos.mensaje ||
+            "No se pudieron cargar los usuarios."
+          );
+        }
+
+        usuariosActuales = datos;
+        mostrarUsuarios();
+      } catch (error) {
+        cuerpoTabla.innerHTML = `
+          <tr>
+            <td colspan="5">
+              ${escaparHtml(error.message)}
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function mostrarUsuarios() {
+      if (usuariosActuales.length === 0) {
+        cuerpoTabla.innerHTML = `
+          <tr>
+            <td colspan="5">
+              No se encontraron usuarios.
+            </td>
+          </tr>
+        `;
+
+        return;
+      }
+
+      cuerpoTabla.innerHTML = usuariosActuales
+        .map(usuario => {
+          const estadoTexto =
+            usuario.activo === 1
+              ? "Activo"
+              : "Inactivo";
+
+          const claseEstado =
+            usuario.activo === 1
+              ? "estado-activo"
+              : "estado-inactivo";
+
+          const botonEstado =
+            usuario.activo === 1
+              ? `
+                <button
+                  type="button"
+                  class="boton-peligro"
+                  data-accion="estado"
+                  data-id="${usuario.id}"
+                  data-activo="0"
+                >
+                  Dar de baja
+                </button>
+              `
+              : `
+                <button
+                  type="button"
+                  class="boton-exito"
+                  data-accion="estado"
+                  data-id="${usuario.id}"
+                  data-activo="1"
+                >
+                  Reactivar
+                </button>
+              `;
+
+          return `
+            <tr>
+              <td>
+                ${escaparHtml(usuario.apellido)},
+                ${escaparHtml(usuario.nombre)}
+              </td>
+
+              <td>
+                ${escaparHtml(usuario.email)}
+              </td>
+
+              <td class="texto-capitalizado">
+                ${escaparHtml(usuario.rol)}
+              </td>
+
+              <td>
+                <span class="${claseEstado}">
+                  ${estadoTexto}
+                </span>
+              </td>
+
+              <td>
+                <div class="acciones-tabla">
+                  <button
+                    type="button"
+                    class="boton-editar"
+                    data-accion="editar"
+                    data-id="${usuario.id}"
+                  >
+                    Editar
+                  </button>
+
+                  ${botonEstado}
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function comenzarEdicion(id) {
+      const usuario = usuariosActuales.find(
+        elemento => elemento.id === id
+      );
+
+      if (!usuario) {
+        return;
+      }
+
+      usuarioId.value = usuario.id;
+
+      document.getElementById("nombre").value =
+        usuario.nombre;
+
+      document.getElementById("apellido").value =
+        usuario.apellido;
+
+      document.getElementById("email").value =
+        usuario.email;
+
+      document.getElementById("rol").value =
+        usuario.rol;
+
+      document.getElementById("password").value = "";
+
+      document.getElementById(
+        "ayuda-password"
+      ).textContent =
+        "Dejalo vacío para conservar la contraseña actual.";
+
+      tituloFormulario.textContent =
+        "Modificar usuario";
+
+      botonCancelar.classList.remove("oculto");
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    }
+
+    function limpiarFormulario() {
+      formularioUsuario.reset();
+      usuarioId.value = "";
+
+      tituloFormulario.textContent =
+        "Registrar usuario";
+
+      botonCancelar.classList.add("oculto");
+
+      document.getElementById(
+        "ayuda-password"
+      ).textContent =
+        "Mínimo 6 caracteres.";
+    }
+
+    async function guardarUsuario(evento) {
+      evento.preventDefault();
+
+      const id = usuarioId.value;
+
+      const datos = {
+        nombre:
+          document.getElementById("nombre").value,
+        apellido:
+          document.getElementById("apellido").value,
+        email:
+          document.getElementById("email").value,
+        password:
+          document.getElementById("password").value,
+        rol:
+          document.getElementById("rol").value,
+      };
+
+      if (!id && !datos.password) {
+        mostrarMensaje(
+          "Ingresá una contraseña.",
+          "error"
+        );
+
+        return;
+      }
+
+      const url = id
+        ? `/api/usuarios/${id}`
+        : "/api/usuarios";
+
+      const metodo = id ? "PUT" : "POST";
+
+      try {
+        const respuesta = await fetch(url, {
+          method: metodo,
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(datos),
+        });
+
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok) {
+          throw new Error(resultado.mensaje);
+        }
+
+        mostrarMensaje(resultado.mensaje);
+        limpiarFormulario();
+        await cargarUsuarios();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    async function cambiarEstado(id, activo) {
+      const accion =
+        activo === 1
+          ? "reactivar"
+          : "dar de baja";
+
+      const confirmado = window.confirm(
+        `¿Seguro que querés ${accion} este usuario?`
+      );
+
+      if (!confirmado) {
+        return;
+      }
+
+      try {
+        const respuesta = await fetch(
+          `/api/usuarios/${id}/estado`,
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ activo }),
+          }
+        );
+
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok) {
+          throw new Error(resultado.mensaje);
+        }
+
+        mostrarMensaje(resultado.mensaje);
+        await cargarUsuarios();
+      } catch (error) {
+        mostrarMensaje(error.message, "error");
+      }
+    }
+
+    formularioUsuario.addEventListener(
+      "submit",
+      guardarUsuario
+    );
+
+    formularioFiltros.addEventListener(
+      "submit",
+      evento => {
+        evento.preventDefault();
+        cargarUsuarios();
+      }
+    );
+
+    botonCancelar.addEventListener(
+      "click",
+      limpiarFormulario
+    );
+
+    document
+      .getElementById("limpiar-filtros")
+      .addEventListener("click", () => {
+        document.getElementById("buscar").value = "";
+        document.getElementById("estado").value =
+          "todos";
+
+        cargarUsuarios();
+      });
+
+    cuerpoTabla.addEventListener("click", evento => {
+      const boton = evento.target.closest(
+        "button[data-accion]"
+      );
+
+      if (!boton) {
+        return;
+      }
+
+      const id = Number(boton.dataset.id);
+      const accion = boton.dataset.accion;
+
+      if (accion === "editar") {
+        comenzarEdicion(id);
+      }
+
+      if (accion === "estado") {
+        cambiarEstado(
+          id,
+          Number(boton.dataset.activo)
+        );
+      }
+    });
+
+    cargarUsuarios();
+  </script>
+</body>
+</html>

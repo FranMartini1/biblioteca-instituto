@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Inicio | Biblioteca</title>
+
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+
+<body class="pagina-sistema">
+  <header class="barra-superior">
+    <div>
+      <h1>Biblioteca del Instituto</h1>
+      <p>Sistema de gestión bibliotecaria</p>
+    </div>
+
+    <a href="/auth/logout" class="boton-salir">
+      Cerrar sesión
+    </a>
+  </header>
+
+  <main class="contenido-principal">
+    <section class="bienvenida">
+      <p>Bienvenido/a</p>
+
+      <h2 id="nombre-usuario">
+        Cargando usuario...
+      </h2>
+
+      <span id="rol-usuario"></span>
+    </section>
+
+    
+   <a
+  href="/libros"
+  class="tarjeta-opcion enlace-tarjeta"
+>
+  <div class="icono-opcion">📖</div>
+  <h3>Libros</h3>
+  <p>Administrar y consultar el catálogo.</p>
+</a>
+
+      <a
+  href="/usuarios"
+  class="tarjeta-opcion enlace-tarjeta"
+>
+  <div class="icono-opcion">👥</div>
+  <h3>Usuarios</h3>
+  <p>Registrar y administrar usuarios.</p>
+</a>
+        
+      
+      
+
+<a
+  href="/prestamos"
+  class="tarjeta-opcion enlace-tarjeta"
+>
+  <div class="icono-opcion">📤</div>
+  <h3>Préstamos</h3>
+  <p>Registrar préstamos y devoluciones.</p>
+</a>
+
+<a
+  href="/solicitudes"
+  class="tarjeta-opcion enlace-tarjeta"
+>
+  <div class="icono-opcion">📩</div>
+  <h3>Solicitudes</h3>
+  <p>
+    Aprobar o rechazar solicitudes de préstamo.
+  </p>
+</a>
+
+<a
+  href="/estadisticas"
+  class="tarjeta-opcion enlace-tarjeta"
+>
+  <div class="icono-opcion">📊</div>
+
+  <h3>Estadísticas</h3>
+
+  <p>
+    Consultar préstamos y libros más solicitados.
+  </p>
+</a>
+    </section>
+  </main>
+
+  <script>
+    async function cargarUsuario() {
+      try {
+        const respuesta = await fetch("/auth/sesion");
+
+        if (!respuesta.ok) {
+          window.location.href = "/";
+          return;
+        }
+
+        const usuario = await respuesta.json();
+
+        document.getElementById(
+          "nombre-usuario"
+        ).textContent = `${usuario.nombre} ${usuario.apellido}`;
+
+        document.getElementById(
+          "rol-usuario"
+        ).textContent = `Perfil: ${usuario.rol}`;
+      } catch (error) {
+        console.error("Error al cargar el usuario:", error);
+      }
+    }
+
+    cargarUsuario();
+  </script>
+</body>
+</html>

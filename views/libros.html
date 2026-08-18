@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Catálogo | Biblioteca</title>
+
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+
+<body class="pagina-sistema">
+  <header class="barra-superior">
+    <div>
+      <h1>Gestión del catálogo</h1>
+      <p>Autores y editoriales</p>
+    </div>
+
+    <nav class="acciones-superiores">
+        
+       <a
+  href="/gestion-libros"
+  class="boton-secundario"
+>
+  Gestionar libros
+</a>
+
+      <a href="/inicio" class="boton-secundario">
+        Volver al inicio
+      </a>
+
+      <a href="/auth/logout" class="boton-salir">
+        Cerrar sesión
+      </a>
+    </nav>
+  </header>
+
+  <main class="contenido-principal">
+    <div
+      id="mensaje"
+      class="mensaje-sistema oculto"
+    ></div>
+
+    <section class="catalogo-grid">
+      <!-- AUTORES -->
+
+      <article class="panel-formulario">
+        <h2 id="titulo-autor">
+          Registrar autor
+        </h2>
+
+        <form id="formulario-autor">
+          <input type="hidden" id="autor-id">
+
+          <div class="grupo-formulario">
+            <label for="autor-nombre">Nombre</label>
+
+            <input
+              type="text"
+              id="autor-nombre"
+              required
+            >
+          </div>
+
+          <div class="grupo-formulario">
+            <label for="autor-apellido">
+              Apellido
+            </label>
+
+            <input
+              type="text"
+              id="autor-apellido"
+              required
+            >
+          </div>
+
+          <div class="acciones-formulario">
+            <button
+              type="submit"
+              class="boton-principal boton-ajustado"
+            >
+              Guardar autor
+            </button>
+
+            <button
+              type="button"
+              id="cancelar-autor"
+              class="boton-gris oculto"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+
+        <div class="tabla-contenedor margen-superior">
+          <table>
+            <thead>
+              <tr>
+                <th>Autor</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+
+            <tbody id="tabla-autores">
+              <tr>
+                <td colspan="3">
+                  Cargando autores...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- EDITORIALES -->
+
+      <article class="panel-formulario">
+        <h2 id="titulo-editorial">
+          Registrar editorial
+        </h2>
+
+        <form id="formulario-editorial">
+          <input type="hidden" id="editorial-id">
+
+          <div class="grupo-formulario">
+            <label for="editorial-nombre">
+              Nombre
+            </label>
+
+            <input
+              type="text"
+              id="editorial-nombre"
+              required
+            >
+          </div>
+
+          <div class="acciones-formulario">
+            <button
+              type="submit"
+              class="boton-principal boton-ajustado"
+            >
+              Guardar editorial
+            </button>
+
+            <button
+              type="button"
+              id="cancelar-editorial"
+              class="boton-gris oculto"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+
+        <div class="tabla-contenedor margen-superior">
+          <table>
+            <thead>
+              <tr>
+                <th>Editorial</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+
+            <tbody id="tabla-editoriales">
+              <tr>
+                <td colspan="3">
+                  Cargando editoriales...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const mensaje =
+      document.getElementById("mensaje");
+
+    const formularioAutor =
+      document.getElementById("formulario-autor");
+
+    const formularioEditorial =
+      document.getElementById(
+        "formulario-editorial"
+      );
+
+    const tablaAutores =
+      document.getElementById("tabla-autores");
+
+    const tablaEditoriales =
+      document.getElementById(
+        "tabla-editoriales"
+      );
+
+    let autores = [];
+    let editoriales = [];
+
+    function escaparHtml(texto) {
+      const caracteres = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;",
+      };
+
+      return String(texto).replace(
+        /[&<>"']/g,
+        caracter => caracteres[caracter]
+      );
+    }
+
+    function mostrarMensaje(texto, tipo = "exito") {
+      mensaje.textContent = texto;
+      mensaje.className = `mensaje-sistema ${tipo}`;
+
+      setTimeout(() => {
+        mensaje.classList.add("oculto");
+      }, 4000);
+    }
+
+    async function solicitar(url, opciones = {}) {
+      const respuesta = await fetch(url, opciones);
+
+      if (respuesta.status === 401) {
+        window.location.href = "/";
+        return null;
+      }
+
+      const resultado = await respuesta.json();
+
+      if (!respuesta.ok) {
+        throw new Error(resultado.mensaje);
+      }
+
+      return resultado;
+    }
+
+    /* AUTORES */
+
+    async function cargarAutores() {
+      try {
+        autores = await solicitar(
+          "/api/catalogo/autores"
+        );
+
+        if (!autores) {
+          return;
+        }
+
+        mostrarAutores();
+      } catch (error) {
+        tablaAutores.innerHTML = `
+          <tr>
+            <td colspan="3">
+              ${escaparHtml(error.message)}
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function mostrarAutores() {
+      if (autores.length === 0) {
+        tablaAutores.innerHTML = `
+          <tr>
+            <td colspan="3">
+              No hay autores registrados.
+            </td>
+          </tr>
+        `;
+
+        return;
+      }
+
+      tablaAutores.innerHTML = autores
+        .map(autor => {
+          const activo = autor.activo === 1;
+
+          return `
+            <tr>
+              <td>
+                ${escaparHtml(autor.apellido)},
+                ${escaparHtml(autor.nombre)}
+              </td>
+
+              <td>
+                <span class="${
+                  activo
+                    ? "estado-activo"
+                    : "estado-inactivo"
+                }">
+                  ${activo ? "Activo" : "Inactivo"}
+                </span>
+              </td>
+
+              <td>
+                <div class="acciones-tabla">
+                  <button
+                    type="button"
+                    class="boton-editar"
+                    data-tipo="autor"
+                    data-accion="editar"
+                    data-id="${autor.id}"
+                  >
+                    Editar
+                  </button>
+
+                  <button
+                    type="button"
+                    class="${
+                      activo
+                        ? "boton-peligro"
+                        : "boton-exito"
+                    }"
+                    data-tipo="autor"
+                    data-accion="estado"
+                    data-id="${autor.id}"
+                    data-activo="${activo ? 0 : 1}"
+                  >
+                    ${
+                      activo
+                        ? "Dar de baja"
+                        : "Reactivar"
+                    }
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    formularioAutor.addEventListener(
+      "submit",
+      async evento => {
+        evento.preventDefault();
+
+        const id =
+          document.getElementById("autor-id").value;
+
+        const datos = {
+          nombre:
+            document
+              .getElementById("autor-nombre")
+              .value,
+          apellido:
+            document
+              .getElementById("autor-apellido")
+              .value,
+        };
+
+        try {
+          const resultado = await solicitar(
+            id
+              ? `/api/catalogo/autores/${id}`
+              : "/api/catalogo/autores",
+            {
+              method: id ? "PUT" : "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(datos),
+            }
+          );
+
+          mostrarMensaje(resultado.mensaje);
+          limpiarAutor();
+          cargarAutores();
+        } catch (error) {
+          mostrarMensaje(error.message, "error");
+        }
+      }
+    );
+
+    function editarAutor(id) {
+      const autor = autores.find(
+        elemento => elemento.id === id
+      );
+
+      if (!autor) {
+        return;
+      }
+
+      document.getElementById("autor-id").value =
+        autor.id;
+
+      document.getElementById(
+        "autor-nombre"
+      ).value = autor.nombre;
+
+      document.getElementById(
+        "autor-apellido"
+      ).value = autor.apellido;
+
+      document.getElementById(
+        "titulo-autor"
+      ).textContent = "Modificar autor";
+
+      document
+        .getElementById("cancelar-autor")
+        .classList.remove("oculto");
+    }
+
+    function limpiarAutor() {
+      formularioAutor.reset();
+
+      document.getElementById("autor-id").value =
+        "";
+
+      document.getElementById(
+        "titulo-autor"
+      ).textContent = "Registrar autor";
+
+      document
+        .getElementById("cancelar-autor")
+        .classList.add("oculto");
+    }
+
+    document
+      .getElementById("cancelar-autor")
+      .addEventListener("click", limpiarAutor);
+
+    /* EDITORIALES */
+
+    async function cargarEditoriales() {
+      try {
+        editoriales = await solicitar(
+          "/api/catalogo/editoriales"
+        );
+
+        if (!editoriales) {
+          return;
+        }
+
+        mostrarEditoriales();
+      } catch (error) {
+        tablaEditoriales.innerHTML = `
+          <tr>
+            <td colspan="3">
+              ${escaparHtml(error.message)}
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function mostrarEditoriales() {
+      if (editoriales.length === 0) {
+        tablaEditoriales.innerHTML = `
+          <tr>
+            <td colspan="3">
+              No hay editoriales registradas.
+            </td>
+          </tr>
+        `;
+
+        return;
+      }
+
+      tablaEditoriales.innerHTML = editoriales
+        .map(editorial => {
+          const activo = editorial.activo === 1;
+
+          return `
+            <tr>
+              <td>
+                ${escaparHtml(editorial.nombre)}
+              </td>
+
+              <td>
+                <span class="${
+                  activo
+                    ? "estado-activo"
+                    : "estado-inactivo"
+                }">
+                  ${activo ? "Activa" : "Inactiva"}
+                </span>
+              </td>
+
+              <td>
+                <div class="acciones-tabla">
+                  <button
+                    type="button"
+                    class="boton-editar"
+                    data-tipo="editorial"
+                    data-accion="editar"
+                    data-id="${editorial.id}"
+                  >
+                    Editar
+                  </button>
+
+                  <button
+                    type="button"
+                    class="${
+                      activo
+                        ? "boton-peligro"
+                        : "boton-exito"
+                    }"
+                    data-tipo="editorial"
+                    data-accion="estado"
+                    data-id="${editorial.id}"
+                    data-activo="${activo ? 0 : 1}"
+                  >
+                    ${
+                      activo
+                        ? "Dar de baja"
+                        : "Reactivar"
+                    }
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    formularioEditorial.addEventListener(
+      "submit",
+      async evento => {
+        evento.preventDefault();
+
+        const id =
+          document
+            .getElementById("editorial-id")
+            .value;
+
+        const datos = {
+          nombre:
+            document
+              .getElementById("editorial-nombre")
+              .value,
+        };
+
+        try {
+          const resultado = await solicitar(
+            id
+              ? `/api/catalogo/editoriales/${id}`
+              : "/api/catalogo/editoriales",
+            {
+              method: id ? "PUT" : "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(datos),
+            }
+          );
+
+          mostrarMensaje(resultado.mensaje);
+          limpiarEditorial();
+          cargarEditoriales();
+        } catch (error) {
+          mostrarMensaje(error.message, "error");
+        }
+      }
+    );
+
+    function editarEditorial(id) {
+      const editorial = editoriales.find(
+        elemento => elemento.id === id
+      );
+
+      if (!editorial) {
+        return;
+      }
+
+      document.getElementById(
+        "editorial-id"
+      ).value = editorial.id;
+
+      document.getElementById(
+        "editorial-nombre"
+      ).value = editorial.nombre;
+
+      document.getElementById(
+        "titulo-editorial"
+      ).textContent = "Modificar editorial";
+
+      document
+        .getElementById("cancelar-editorial")
+        .classList.remove("oculto");
+    }
+
+    function limpiarEditorial() {
+      formularioEditorial.reset();
+
+      document.getElementById(
+        "editorial-id"
+      ).value = "";
+
+      document.getElementById(
+        "titulo-editorial"
+      ).textContent = "Registrar editorial";
+
+      document
+        .getElementById("cancelar-editorial")
+        .classList.add("oculto");
+    }
+
+    document
+      .getElementById("cancelar-editorial")
+      .addEventListener(
+        "click",
+        limpiarEditorial
+      );
+
+    /* ACCIONES DE LAS TABLAS */
+
+    document.addEventListener(
+      "click",
+      async evento => {
+        const boton = evento.target.closest(
+          "button[data-accion]"
+        );
+
+        if (!boton) {
+          return;
+        }
+
+        const id = Number(boton.dataset.id);
+        const tipo = boton.dataset.tipo;
+        const accion = boton.dataset.accion;
+
+        if (accion === "editar") {
+          if (tipo === "autor") {
+            editarAutor(id);
+          } else {
+            editarEditorial(id);
+          }
+
+          return;
+        }
+
+        if (accion === "estado") {
+          const activo = Number(
+            boton.dataset.activo
+          );
+
+          const confirmado = window.confirm(
+            activo === 1
+              ? "¿Seguro que querés reactivarlo?"
+              : "¿Seguro que querés darlo de baja?"
+          );
+
+          if (!confirmado) {
+            return;
+          }
+
+          try {
+            const resultado = await solicitar(
+              `/api/catalogo/${
+                tipo === "autor"
+                  ? "autores"
+                  : "editoriales"
+              }/${id}/estado`,
+              {
+                method: "PATCH",
+                headers: {
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ activo }),
+              }
+            );
+
+            mostrarMensaje(resultado.mensaje);
+
+            if (tipo === "autor") {
+              cargarAutores();
+            } else {
+              cargarEditoriales();
+            }
+          } catch (error) {
+            mostrarMensaje(error.message, "error");
+          }
+        }
+      }
+    );
+
+    cargarAutores();
+    cargarEditoriales();
+  </script>
+</body>
+</html>
